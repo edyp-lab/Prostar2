@@ -18,7 +18,7 @@ The `DifferentialAnalysis` step ...
 ***
 
 ### Scenario
-The `Scenario` step allows selection of the scenario for differential analysis, as well as the statistical test to be used. These scenarios are based on [Burger (2023)][https://analyticalsciencejournals.onlinelibrary.wiley.com/doi/full/10.1002/pmic.202200406].
+The `Scenario` step allows selection of the scenario for differential analysis. These scenarios are based on [Burger (2023)][https://analyticalsciencejournals.onlinelibrary.wiley.com/doi/full/10.1002/pmic.202200406].
 
 The left side of the interface is used to select the test scenario and configure the settings associated with the chosen scenario. Once pleased with the selected options, click on `Run` at the top to proceed with the chosen scenario. 
 The text in the middle provides a summary of the various scenarios, what they mean and when they are most appropriate.
@@ -33,18 +33,23 @@ The possible options are as follows:
 - `Cluster` : ...
 - `Aggregation` : ...
 
-###### **`Method`**
-... `ANOVA` `Limma`
+
 
 ***
 
-### Fold-change
-*Sub-step relevant only for the `Contrast` scenario.* 
-If `Cluster` or `Aggregation` is chosen as scenario, validate and go to the next sub-step.
+### Hypothesis test
 
-The `Fold-change` step ...
+, as well as the statistical test to be used
+
+If `Cluster` or `Aggregation` is chosen as scenario, no logFC.
+
+The `Hypothesis test` step ...
 
 ##### Description of parameters and options :
+
+###### **`Method`**
+... `ANOVA` `Limma`
+
 ###### **`log(FC) threshold`**
 ...
 

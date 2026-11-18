@@ -477,19 +477,21 @@ pvalCalibrationProt <- function(history,
     history <- MagellanNTK::InitializeHistory()
   }
   
-  history <- Prostar2::Add2History(history, 'DA', 'Pvaluecalibration', 'Calibration method', calibmet)
+  if (calibmet == 1) {
+    history <- Prostar2::Add2History(history, 'DA', 'Pvaluecalibration', 'Calibration method', "Benjamini-Hochberg")
+  } else if (is.numeric(calibmet)) {
+    history <- Prostar2::Add2History(history, 'DA', 'Pvaluecalibration', 'Calibration method', "numeric value")
+  } else {
+    history <- Prostar2::Add2History(history, 'DA', 'Pvaluecalibration', 'Calibration method', calibmet)
+  }
   
   if (!is.null(pi0)) {
     history <- Prostar2::Add2History(history, 'DA', 'Pvaluecalibration', 'pi0', pi0)
-  }
-  
-  history <- Prostar2::Add2History(history, 'DA', 'Pvaluecalibration', 'h1.concentration', h1concent)
-  history <- Prostar2::Add2History(history, 'DA', 'Pvaluecalibration', 'Uniformity underestimation', unifunder)
-  
-  if (!is.null(pi0)) {
     history <- Prostar2::Add2History(history, 'DA', 'Pvaluecalibration', 'Non-DA protein proportion', round(100 * pi0, digits = 2))
   }
-  
+  if (!is.null(unifunder)) {
+    history <- Prostar2::Add2History(history, 'DA', 'Pvaluecalibration', 'Uniformity underestimation', unifunder)
+  }
   if (!is.null(h1concent)) {
     history <- Prostar2::Add2History(history, 'DA', 'Pvaluecalibration', 'DA protein concentration', round(100 * h1concent, digits = 2))
   }
@@ -566,6 +568,68 @@ count_selected_prot <- function(pval_table,
 }
 
 
+#' @title Selected items box
+#'
+#' @description Selected items box
+#'
+#' @param data A `SummarizedExperiment`
+#' @param pval_table A `data.frame` containing the p-values, adjusted p-values 
+#' and logFC
+#' @param thpval A `numeric(1)`, the p-value threshold
+#' @param thlogfc A `numeric(1)`, the logFC threshold
+#' @param pushed A `numeric(1)` the number of pushed proteins
+#' 
+#' @return UI for the selected items box
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+box_selected_items <- function(data,
+                               pval_table,
+                               thpval,
+                               thlogfc,
+                               pushed){
+  nbSelectedAnaDiff <- count_selected_prot(
+    pval_table = pval_table,
+    thpval = thpval,
+    thlogfc = thlogfc
+  )
+  nbTotalAnaDiff <- nrow(SummarizedExperiment::assay(data))
+  
+  # Getinfos
+  A <- nbTotalAnaDiff
+  B <- A - pushed
+  C <- nbSelectedAnaDiff
+  D <- (A - C)
+  datatype <- DaparToolshed::typeDataset(data)
+  
+  # Make box
+  tagList(
+    div(
+      class = "bloc_page",
+      p(paste0("Total number of ", datatype, "(s) = ", A)),
+      tags$em(p(
+        style = "padding:0 0 0 20px;",
+        paste0("Total remaining after push p-values = ", B)
+      )),
+      p(paste0("Number of selected ", datatype, "(s) = ", C)),
+      p(paste0("Number of non selected ", datatype, "(s) = ", D))
+    ),
+    tags$style(HTML(".bloc_page {
+                          max-width: 400px;
+                          background: #ffffff;
+                          border: 1px solid #dddddd;
+                          border-radius: 6px;
+                          padding: 18px;
+                          box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+                          margin-top: 20px;
+                          }"))
+  )
+}
+
+
 #' @title Count significant proteins
 #'
 #' @description Count the number of significant proteins
@@ -637,7 +701,7 @@ compute_fdr <- function(pval_table,
 #' @param thlogfc A `numeric(1)`, the logFC threshold
 #' @param thpval A `numeric(1)`, the p-value threshold
 #' @param calibration_method A `character(1)`, the calibration method
-#' @param tooltip_info A `charcter()`, all selected tooltips
+#' @param tooltip_info A `character()`, all selected tooltips
 #'
 #' @return A `data.frame` containing the p-values and important informations
 #'

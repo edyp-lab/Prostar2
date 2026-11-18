@@ -634,10 +634,6 @@ PipelineProtein_DA_server <- function(
           # Close the PNG device
           grDevices::dev.off()
 
-          # Store pi0 AFTER the calculation
-          if (!is.null(ll) && !is.null(ll$value) && !is.null(ll$value$pi0)) {
-            rv.custom$pi0 <- ll$value$pi0
-          }
           # Store warnings
           if (!is.null(ll)) {
             rv.custom$errMsgCalibrationPlot <- ll$warnings[grep("Warning:", ll$warnings)]
@@ -768,6 +764,7 @@ PipelineProtein_DA_server <- function(
 
       if (is.null(rv.widgets$Pvaluecalibration_calibrationMethod)) {
         shinyjs::info(btnVentsMasg)
+        
       } else {
         shiny::withProgress(message = paste0("Running P-value calibration", id), {
           shiny::incProgress(0.5)
@@ -782,7 +779,7 @@ PipelineProtein_DA_server <- function(
           result <- pvalCalibrationProt(
             history = rv.custom$history,
             calibmet = rv.custom$GetCalibrationMethod,
-            pi0 = rv.custom$calibrationRes$pi0,
+            pi0 = rv.custom$pi0,
             h1concent = rv.custom$calibrationRes$h1.concentration,
             unifunder = rv.custom$calibrationRes$unif.under
           )
@@ -964,42 +961,11 @@ PipelineProtein_DA_server <- function(
       req(rv$dataIn)
       req(Pval_table())
 
-      nbSelectedAnaDiff <- count_selected_prot(
-        pval_table = Pval_table(),
-        thpval = rv.custom$thpval,
-        thlogfc = rv.custom$thlogfc
-      )
-      nbTotalAnaDiff <- nrow(SummarizedExperiment::assay(rv$dataIn[[length(rv$dataIn)]]))
-
-      # Getinfos
-      A <- nbTotalAnaDiff
-      B <- A - rv.custom$resAnaDiff$pushed
-      C <- nbSelectedAnaDiff
-      D <- (A - C)
-      datatype <- DaparToolshed::typeDataset(rv$dataIn[[length(rv$dataIn)]])
-
-      # Make box
-      tagList(
-        div(
-          class = "bloc_page",
-          p(paste0("Total number of ", datatype, "(s) = ", A)),
-          tags$em(p(
-            style = "padding:0 0 0 20px;",
-            paste0("Total remaining after push p-values = ", B)
-          )),
-          p(paste0("Number of selected ", datatype, "(s) = ", C)),
-          p(paste0("Number of non selected ", datatype, "(s) = ", D))
-        ),
-        tags$style(HTML(".bloc_page {
-                          max-width: 400px;
-                          background: #ffffff;
-                          border: 1px solid #dddddd;
-                          border-radius: 6px;
-                          padding: 18px;
-                          box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-                          margin-top: 20px;
-                          }"))
-      )
+      box_selected_items(data = rv$dataIn[[length(rv$dataIn)]],
+                         pval_table = Pval_table(),
+                         thpval = rv.custom$thpval,
+                         thlogfc = rv.custom$thlogfc,
+                         pushed = rv.custom$resAnaDiff$pushed)
     })
 
     # Widget - tooltip selection

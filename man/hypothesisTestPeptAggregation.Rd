@@ -8,7 +8,8 @@ hypothesisTestPeptAggregation(
   data,
   history,
   method = c("Limma", "ttests", "ANOVA"),
-  ttest_type = c("Student", "Welch")
+  ttest_type = c("Student", "Welch"),
+  design = c("OnevsOne", "OnevsAll")
 )
 }
 \arguments{
@@ -21,6 +22,8 @@ or \code{Limma}}
 
 \item{ttest_type}{A \code{character(1)}, the type of t-test. Must choose between :
 \code{"Student"} and \code{"Welch"}}
+
+\item{design}{A \code{character(1)}, either \code{"OnevsOne"} or \code{"OnevsAll"}}
 }
 \value{
 A list containing the history and necessary values

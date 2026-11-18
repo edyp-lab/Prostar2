@@ -203,7 +203,7 @@ infos_dataset_server <- function(
           adjMat.txt <- "<span style=\"color: red\">Missing</span>"
         }
 
-        if (!is.null(S4Vectors::metadata(.se)$list.cc)) {
+        if (!is.null(S4Vectors::metadata(.se)$cc)) {
           cc.txt <- "<span style=\"color: green\">OK</span>"
         } else {
           cc.txt <- "<span style=\"color: red\">Missing</span>"

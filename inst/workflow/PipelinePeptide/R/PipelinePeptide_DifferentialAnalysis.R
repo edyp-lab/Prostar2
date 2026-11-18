@@ -78,8 +78,9 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     Hypothesistest_test = "Limma",
     Hypothesistest_ttestOptions = "Student",
     Hypothesistest_thlogFC = 0,
-    Hypothesistest_contrastchoice = NULL,
+    Hypothesistest_contrastchoice = "Stacked",
     Hypothesistest_uniquechoice = "None",
+    Hypothesistest_contrastchoiceAgg = "Unique_OvO",
     
     Finetuning_cluster_protprofile = "Mean",
     Finetuning_cluster_method = "kmeans",
@@ -90,13 +91,15 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     Pvaluecalibration_numericValCalibration = "None",
     Pvaluecalibration_nBinsHistpval = 80,
     
+    FDRcontrol_showtable = FALSE,
     FDRcontrol_viewAdjPval = FALSE,
     FDRcontrol_volcanocontrast = NULL,
-    FDRcontrol_Pairwisecomparison_tooltipInfo = NULL,
+    FDRcontrol_tooltipInfo = NULL,
     FDRcontrol_cluster_plot_type = "Fixed", 
     FDRcontrol_aggreg_plot_type = "Fixed",
     FDRcontrol_aggreg_plot_rep = "Associated FC",
-    FDRcontrol_cluster_plot_clust = NULL
+    FDRcontrol_cluster_plot_clust = NULL,
+    FDRcontrol_cluster_plot_clust_fixed = NULL
   )
   
   # Default values for reactive values
@@ -138,7 +141,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     adjusted_pvalues = NULL,
     FDRcontrol_thpval = 0,
     FDR = NULL,
-    FDRcontrol_Pairwisecomparison_tooltipInfo = NULL
+    FDRcontrol_tooltipInfo = NULL
   )
   
   ### -------------------------------------------------------------###
@@ -196,6 +199,14 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
         
         # Copy the input dataset to use it during this step
         rv$dataIn <- dataIn()
+        
+        # Adds an assay to work on
+        last_se <- rv$dataIn[[length(rv$dataIn)]]
+        rv$dataIn <- QFeatures::addAssay(
+          rv$dataIn,
+          last_se,
+          "DifferentialAnalysis"
+        )
         
         # Check if contains NA
         rv.custom$containsNA <- checkNA(rv$dataIn)
@@ -281,9 +292,9 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
             rv.custom$logFC_onevsone <- as.data.frame(getlogFC(rv$dataIn, type = "OnevsOne"))
             rv.custom$logFC_onevsall <- as.data.frame(getlogFC(rv$dataIn, type = "OnevsAll"))
             rv.custom$logFC_stacked <- data.frame(cond1_vs_cond2_logFC = unlist(rv.custom$logFC_onevsone, use.names = FALSE))
+            rv.custom$logFC <- as.data.frame(rv.custom$logFC_stacked)
           }
-          rv.custom$logFC <- as.data.frame(rv.custom$logFC_stacked)
-            
+          
           # Check if limma can be used
           rv.custom$enable_Limma <- checkLimma(rv$dataIn)
           
@@ -311,6 +322,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       MagellanNTK::process_layout(session,
         ns = NS(id),
         sidebar = tagList(
+          uiOutput(ns('Hypothesistest_contrastchoiceAgg_ui')),
           uiOutput(ns('Hypothesistest_contrastchoice_ui')),
           uiOutput(ns('Hypothesistest_uniquechoice_ui')),
           uiOutput(ns('Hypothesistest_test_ui')),
@@ -330,7 +342,11 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       req(rv$dataIn)
       req(rv.custom$enable_Limma)
       
-      methods <- c("None" = "None", "t-tests" = "ttests", "ANOVA" = "ANOVA")
+      if (rv.widgets$Scenario_choice == "Cluster") {
+        methods <- c("None" = "None", "ANOVA" = "ANOVA")
+      } else {
+        methods <- c("None" = "None", "t-tests" = "ttests")
+      }
       if (rv.custom$enable_Limma) {
         methods <- c(methods, "Limma" = "Limma")
       }
@@ -345,7 +361,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     
     # Widget - parameters for t-test
     output$Hypothesistest_ttestOptions_ui <- renderUI({
-      req(rv.widgets$Hypothesistest_method == "ttests")
+      req(rv.widgets$Hypothesistest_test == "ttests")
       
       widget <- radioButtons(ns("Hypothesistest_ttestOptions"),
                              "t-tests options",
@@ -359,15 +375,32 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     
     # Txt if limma cannot be applied
     output$Hypothesistest_warning_conditions_ui <- renderUI({
-      req(!rv.custom$enable_Limma)
-      tagList(
-        tags$p("Info: Limma has been disabled because the design of your dataset:"),
-        tags$ul(
-          tags$li(p("is of level 1 and contains more than 26 conditions,")),
-          tags$li("is of level 2 or 3 and contains more than 9 conditions.")
-        ),
-        tags$p("Prostar does not currently handle these cases.")
-      )
+      req(rv.custom$enable_Limma)
+      if (!rv.custom$enable_Limma) {
+        tagList(
+          tags$p("Info: Limma has been disabled because the design of your dataset:"),
+          tags$ul(
+            tags$li(p("is of level 1 and contains more than 26 conditions,")),
+            tags$li("is of level 2 or 3 and contains more than 9 conditions.")
+          ),
+          tags$p("Prostar does not currently handle these cases.")
+        )
+      }
+    })
+    
+    
+    ### Aggregation - Contrast type -----
+    # Widget - contrast type
+    output$Hypothesistest_contrastchoiceAgg_ui <- renderUI({
+      req(rv$steps.status["Scenario"] == MagellanNTK::stepStatus$VALIDATED)
+      req(rv.widgets$Scenario_choice == "Aggregation")
+      
+      widget <- selectInput(ns("Hypothesistest_contrastchoiceAgg"), "Contrast type",
+                            choices = c("One vs One" = "OnevsOne", "One vs All" = "OnevsAll"),
+                            selected = rv.widgets$Hypothesistest_contrastchoiceAgg,
+                            width = "200px")
+      
+      MagellanNTK::toggleWidget(widget, rv$steps.enabled['Hypothesistest'])
     })
     
     
@@ -556,63 +589,83 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     ### btnEvent -----
     observeEvent(req(btnEvents()), ignoreInit = TRUE, ignoreNULL = TRUE, {
       req(grepl('Hypothesistest', btnEvents()))
+      req(rv$dataIn)
       
-      if (is.null(rv$dataIn)  || !(rv.widgets$Hypothesistest_test %in% c("ANOVA", "Limma")) 
-          || (rv.widgets$Hypothesistest_contrastchoice %in% c("Unique_OvO", "Unique_OvA") & rv.widgets$Hypothesistest_uniquechoice == "None")) {
+      if (!(rv.widgets$Hypothesistest_test %in% c("ttests", "Limma", "ANOVA")) 
+          || (rv.widgets$Hypothesistest_contrastchoice %in% c("Unique_OvO", "Unique_OvA") & rv.widgets$Hypothesistest_uniquechoice == "None") 
+          || (rv.widgets$Hypothesistest_method == "ttests" && !(rv.widgets$Hypothesistest_ttestOptions %in% c("Student", "Welch")))) {
         shinyjs::info(btnVentsMasg)
         
       } else {
-        # Perform hypothesis test sub-step
-        switch(rv.widgets$Scenario_choice,
-               Contrast = {
-                 result <- hypothesisTestPeptContrast(data = rv$dataIn,
-                                                      history = rv.custom$history,
-                                                      method = rv.widgets$Hypothesistest_test,
-                                                      ttest_type = rv.widgets$Hypothesistest_ttestOptions,
-                                                      contrastchoice = rv.widgets$Hypothesistest_contrastchoice,
-                                                      thlogFC = rv.widgets$Hypothesistest_thlogFC,
-                                                      uniquechoice = rv.widgets$Hypothesistest_uniquechoice,
-                                                      swap = rv.custom$swap.history)
-                 # Update values
-                 rv.custom$res_pval_FC_stacked <- result$AllPairwiseComp_stacked
-                 rv.custom$res_pval_tmp <- result$res_pval_tmp
-                 rv.custom$rowdatacolname <- result$rowdatacolname
-                 rv.custom$push_pval_data <- result$push_pval_data
-                 rv.custom$cond <- result$cond
-                 rv.custom$contrast_list <- result$contrast_list
-                 rv.custom$comparison <- result$comparison
-                 rv.custom$names_condition <- result$names_condition
-                 rv.custom$pushPval_SummaryDT <- result$SummaryDT
-                 rv.widgets$FDRcontrol_Pairwisecomparison_tooltipInfo <- result$tooltipInfo 
-                 rv.custom$FDRcontrol_Pairwisecomparison_tooltipInfo <- result$tooltipInfo 
-               },
-               
-               Cluster = {
-                 result <- hypothesisTestPeptCluster(data = rv$dataIn,
-                                                     history = rv.custom$history,
-                                                     method = rv.widgets$Hypothesistest_test,
-                                                     ttest_type = rv.widgets$Hypothesistest_ttestOptions)
-                 # Update values
-                 rv.custom$res_clusters <- result$clusters
-               },
-               
-               Aggregation = {
-                 result <- hypothesisTestPeptAggregation(data = rv$dataIn,
-                                                         history = rv.custom$history,
-                                                         method = rv.widgets$Hypothesistest_test,
-                                                         ttest_type = rv.widgets$Hypothesistest_ttestOptions)
-                 # Update values
-                 rv.custom$res_pval_FC_complete <- result$AllPairwiseComp
-               })
-        
-        # Update values
-        rv.custom$res_pval_FC <- result$AllPairwiseComp
-        rv.custom$history <- result$history
-        
-        # DO NOT MODIFY THE NEXT THREE LINES
-        dataOut$trigger <- MagellanNTK::Timestamp()
-        dataOut$value <- NULL
-        rv$steps.status["Hypothesistest"] <- MagellanNTK::stepStatus$VALIDATED
+        shiny::withProgress(message = paste0("Performing hypothesis test", id), {
+          shiny::incProgress(0.5)
+          # Perform hypothesis test sub-step
+          switch(rv.widgets$Scenario_choice,
+                 Contrast = {
+                   result <- hypothesisTestPeptContrast(data = rv$dataIn,
+                                                        history = rv.custom$history,
+                                                        method = rv.widgets$Hypothesistest_test,
+                                                        ttest_type = rv.widgets$Hypothesistest_ttestOptions,
+                                                        contrastchoice = rv.widgets$Hypothesistest_contrastchoice,
+                                                        thlogFC = rv.widgets$Hypothesistest_thlogFC,
+                                                        uniquechoice = rv.widgets$Hypothesistest_uniquechoice,
+                                                        swap = rv.custom$swap.history)
+                   # Update values
+                   rv.custom$res_pval_FC_stacked <- result$AllPairwiseComp_stacked
+                   rv.custom$res_pval_tmp <- result$res_pval_tmp
+                   rv.custom$push_pval_data <- result$push_pval_data
+                   rv.custom$cond <- result$cond
+                   rv.custom$contrast_list <- result$contrast_list
+                   rv.custom$names_condition <- result$names_condition
+                   rv.custom$pushPval_SummaryDT <- result$SummaryDT
+                   rv.widgets$FDRcontrol_tooltipInfo <- result$tooltipInfo 
+                   rv.custom$FDRcontrol_tooltipInfo <- result$tooltipInfo 
+                 },
+                 
+                 Cluster = {
+                   result <- hypothesisTestPeptCluster(data = rv$dataIn,
+                                                       history = rv.custom$history,
+                                                       method = rv.widgets$Hypothesistest_test,
+                                                       ttest_type = rv.widgets$Hypothesistest_ttestOptions)
+                   # Update values
+                   rv.custom$res_clusters <- result$clusters
+                 },
+                 
+                 Aggregation = {
+                   result <- hypothesisTestPeptAggregation(data = rv$dataIn,
+                                                           history = rv.custom$history,
+                                                           method = rv.widgets$Hypothesistest_test,
+                                                           ttest_type = rv.widgets$Hypothesistest_ttestOptions,
+                                                           design = rv.widgets$Hypothesistest_contrastchoiceAgg)
+                   # Update values
+                   rv.custom$res_pval_FC_complete <- result$AllPairwiseComp
+                   
+                 })
+          
+          # Update values
+          rv$dataIn <- result$data
+          rv.custom$comparison <- result$comparison
+          rv.custom$rowdatacolname <- result$rowdatacolname
+          rv.custom$history <- result$history
+          
+          if (is.null(rv.custom$res_pval_FC_complete)) {
+            tmp <- DaparToolshed::HypothesisTest(rv$dataIn[[length(rv$dataIn)]])
+            logfc <- paste0(rv.custom$comparison, "_logFC")
+            pval <- paste0(rv.custom$comparison, "_pval")
+            
+            rv.custom$res_pval_FC <- list(
+              logFC = tmp[, logfc],
+              P_Value = tmp[, pval])
+          } else {
+            rv.custom$res_pval_FC <- rv.custom$res_pval_FC_complete
+          }
+          
+          
+          # DO NOT MODIFY THE NEXT THREE LINES
+          dataOut$trigger <- MagellanNTK::Timestamp()
+          dataOut$value <- NULL
+          rv$steps.status["Hypothesistest"] <- MagellanNTK::stepStatus$VALIDATED
+        })
       }
     })
     
@@ -726,15 +779,15 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     output$Finetuning_cluster_param_ui <- renderUI({
       req(rv$steps.status["Hypothesistest"] == MagellanNTK::stepStatus$VALIDATED)
       req(rv.widgets$Scenario_choice == "Cluster")
-      
+
       widget1 <- selectInput(ns("Finetuning_cluster_protprofile"), "Protein profile method",
                             choices = c("Mean", "Median"),
                             selected = rv.widgets$Finetuning_cluster_protprofile,
                             width = "200px")
-      widget2 <- selectInput(ns("Finetuning_cluster_method"), "Clustering method", ###NB_ PAS BESOIN SI NCOND = 2
-                             choices = c("kmeans", "affinityProp", "affinityPropReduced"),
-                             selected = rv.widgets$Finetuning_cluster_method,
-                             width = "200px")
+      widget2 <- selectInput(ns("Finetuning_cluster_method"), "Clustering method", # Actually, if only 2 conditions the method used will always be the same
+                           choices = c("kmeans", "affinityProp", "affinityPropReduced"),
+                           selected = rv.widgets$Finetuning_cluster_method,
+                           width = "200px")
       
       tagList(
         MagellanNTK::toggleWidget(widget1, rv$steps.enabled['Finetuning']),
@@ -747,11 +800,17 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       req(rv.widgets$Scenario_choice == "Cluster")
       req(rv.widgets$Finetuning_cluster_method == "kmeans")
       
-      widget <- numericInput(ns("Finetuning_cluster_nbclust"), "Number of clusters",
-                             value = rv.widgets$Finetuning_cluster_nbclust,
-                             min = 1,
-                             step = 1,
-                             width = "200px")
+      widget <- shinyWidgets::autonumericInput(
+        ns("Finetuning_cluster_nbclust"),
+        label = "Number of clusters",
+        value = isolate(rv.widgets$Finetuning_cluster_nbclust),
+        width = "200px",
+        minimumValue = 1,
+        decimalCharacter = ".",
+        decimalPlaces = 0,
+        modifyValueOnWheel = TRUE,
+        align = "left"
+      )
       
       MagellanNTK::toggleWidget(widget, rv$steps.enabled['Finetuning'])
     })
@@ -769,28 +828,10 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       req(rv.widgets$Scenario_choice == "Cluster")
       req(rv.widgets$Finetuning_cluster_protprofile)
       
-      conds <- DaparToolshed::design_qf(rv$dataIn)$Condition
-      prot_prof <- switch(rv.widgets$Finetuning_cluster_protprofile,
-                          Mean = sapply(unique(conds), function(c) 
-                            rowMeans(SummarizedExperiment::assay(rv$dataIn[[length(rv$dataIn)]])[, conds == c, drop = FALSE], 
-                                     na.rm = TRUE)),
-                          Median = sapply(unique(conds), function(c) 
-                            matrixStats::rowMedians(SummarizedExperiment::assay(rv$dataIn[[length(rv$dataIn)]])[, conds == c, drop = FALSE], 
-                                       na.rm = TRUE)))
-      
-      datapca <- prot_prof
-      pca <- prcomp(datapca,  scale = TRUE)
-      scores <- pca$x[, seq_len(2)]
-      
-      clusterspca <- as.factor(rv.custom$res_clusters)
-      cols <- as.numeric(clusterspca)
-      
-      plot(scores, col = cols, pch = 19,
-           xlab = "PC1", ylab = "PC2", main = "Clusters"
-      )
-      legend("topright", legend = levels(clusterspca),
-             col = seq_along(levels(clusterspca)), pch = 19
-      )
+      clusterFinetuningPlot(data = rv$dataIn,
+                            conds = DaparToolshed::design_qf(rv$dataIn)$Condition,
+                            profile = rv.widgets$Finetuning_cluster_protprofile,
+                            clustersAll = rv.custom$res_clusters)
     })
     
     ### Aggregation - Aggregation -----
@@ -820,174 +861,83 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       req(rv.widgets$Scenario_choice == "Aggregation")
       req(rv.widgets$Finetuning_aggreg_method)
       
-      nb_contr <- ncol(rv.custom$res_pval_FC_complete$P_Value)
-      min_pvals <- apply(rv.custom$res_pval_FC_complete$P_Value, 1, min, na.rm = TRUE)
-      max_pvals <- apply(rv.custom$res_pval_FC_complete$P_Value, 1, max, na.rm = TRUE)
-      
-      pval_agg <- switch(rv.widgets$Finetuning_aggreg_method,
-             MinPval = {
-               best.pval <- apply(rv.custom$res_pval_FC_complete$P_Value, 1, min)
-               1-(1-best.pval)^nb_contr},
-             MaxPval = {
-               worst.pval <- apply(rv.custom$res_pval_FC_complete$P_Value, 1, max)
-               worst.pval^nb_contr}
-      )
-      
-      ord <- order(pval_agg)
-      pval_agg_sorted <- pval_agg[ord]
-      min_sorted <- min_pvals[ord]
-      max_sorted <- max_pvals[ord]
-      
-      plot(pval_agg_sorted,
-           ylim = range(min_sorted, max_sorted),
-           pch = 16,
-           xaxt="n",
-           xlab = "",
-           ylab = "p-value",
-           main = "Ordered aggregated p-value with interval")
-      
-      arrows(x0 = seq_along(pval_agg_sorted),
-             y0 = min_sorted,
-             x1 = seq_along(pval_agg_sorted),
-             y1 = max_sorted,
-             angle = 90,
-             code = 3,
-             length = 0.05,
-             col = "blue")
+      aggFinetuningPlot(pval = rv.custom$res_pval_FC_complete$P_Value,
+                        method = rv.widgets$Finetuning_aggreg_method)
     })
     
     
     ### btnEvent -----
     observeEvent(req(btnEvents()), ignoreInit = TRUE, ignoreNULL = TRUE, {
       req(grepl('Finetuning', btnEvents()))
+      req(rv$dataIn)
       
-      if (is.null(rv$dataIn)) {
+      if (((rv.widgets$Scenario_choice == "Cluster") && 
+           (is.null(rv.widgets$Finetuning_cluster_protprofile) || is.null(rv.widgets$Finetuning_cluster_method) || 
+            is.null(rv.widgets$Finetuning_cluster_nbclust) || isTRUE(rv.widgets$Finetuning_cluster_nbclust < 1) ))) {
         shinyjs::info(btnVentsMasg)
         
       } else {
-        if (rv.widgets$Scenario_choice == "Contrast"){
-          if (!('Finetuning' %in% rv.custom$history$Step)){
-            rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'Finetuning', 'query', '-')
-          }
-          rv.custom$res_pval_FC$P_Value <- rv.custom$res_pval_tmp
-          
-          
-          rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'Finetuning', 'query', query)    
-          
-        } else if (rv.widgets$Scenario_choice == "Cluster"){
-          rv.custom$comparison <- "omnibus_cluster"
-          rv.widgets$Finetuning_cluster_nbclust <- round(rv.widgets$Finetuning_cluster_nbclus, 0)
-          
-          conds <- DaparToolshed::design_qf(rv$dataIn)$Condition
-          prot_prof <- switch(rv.widgets$Finetuning_cluster_protprofile,
-                 Mean = sapply(unique(conds), function(c) 
-                   rowMeans(SummarizedExperiment::assay(rv$dataIn[[length(rv$dataIn)]])[, conds == c, drop = FALSE], 
-                            na.rm = TRUE)),
-                 Median = sapply(unique(conds), function(c) 
-                   matrixStats::rowMedians(SummarizedExperiment::assay(rv$dataIn[[length(rv$dataIn)]])[, conds == c, drop = FALSE], 
-                            na.rm = TRUE))
-          )
-          
-          if (length(unique(conds)) == 2) {
-            means <- rowMeans(prot_prof) 
-            rv.custom$centered_means <- prot_prof - means 
-            if (rv.widgets$Finetuning_cluster_nbclust == 1){
-              rv.custom$res_clusters <- as.integer(rep_len(1, nrow(prot_prof)))
-            }else{
-              difference <- prot_prof[, 1] - prot_prof[, 2]
-              rv.custom$res_clusters <- as.integer(ifelse(difference > 0, 1, 2))
-            }
-          } else if (length(unique(conds)) > 2) {
-            standards <- prot_prof
-            for (i in seq_len(nrow(standards))) {
-              standards[i, ] <- (standards[i, ] - mean(standards[i, ], na.rm = TRUE))/sd(standards[i, 
-              ], na.rm = TRUE)
-            }
-            rv.custom$centered_means <- standards
+        shiny::withProgress(message = paste0("Performing fine tuning", id), {
+          shiny::incProgress(0.5)
+          # Perform fine tuning sub-step
+          if (rv.widgets$Scenario_choice == "Contrast"){
+            result <- pairwiseComparisonProt(
+              history = rv.custom$history,
+              pval = rv.custom$res_pval_tmp,
+              comparison = rv.widgets$Pairwisecomparison_Comparison,
+              dt = rv.custom$Pairwisecomparison_pushPval_SummaryDT_comp,
+              pushed = rv.custom$resAnaDiff$pushed
+            )
+            # Update values
+            rv.custom$history <- result$history
+            rv.custom$history <- result$history
             
-            rv.custom$res_clusters <- switch(rv.widgets$Finetuning_cluster_method,
-                   affinityProp = {model <- apcluster::apcluster(apcluster::negDistMat(r = 2), 
-                                                                 standards)
-                                   clust_num <- 0
-                                   cluster <- rep(0, nrow(standards))
-                                   for (clust in model@clusters){
-                                     clust_num <- clust_num + 1
-                                     cluster[clust] <- clust_num
-                                   }
-                                   cluster
-                   },
-                   affinityPropReduced = {model <- apcluster::apcluster(apcluster::negDistMat(r = 2), 
-                                                                        standards, q = 0)
-                                          clust_num <- 0
-                                          cluster <- rep(0, nrow(standards))
-                                          for (clust in model@clusters){
-                                            clust_num <- clust_num + 1
-                                            cluster[clust] <- clust_num
-                                          }
-                                          cluster
-                   },
-                   kmeans = {
-                     if (is.null(rv.widgets$Finetuning_cluster_nbclust)) {
-                     gap_cluster <- cluster::clusGap(as.matrix(standards), 
-                                                       FUNcluster = stats::kmeans, 
-                                                       nstart = 20, 
-                                                       K.max = 10, 
-                                                       d.power = 2, 
-                                                       B = 500)
-                     best_k <- cluster::maxSE(gap_cluster$Tab[, "gap"],
-                                              gap_cluster$Tab[, "SE.sim"],
-                                              method = "Tibs2001SEmax"
-                     )
-                     cluster <- stats::kmeans(standards,
-                                              centers = best_k,
-                                              nstart = 25)
-                     cluster$cluster
-                   } else if (rv.widgets$Finetuning_cluster_nbclust > 1) {
-                     best_k <- rv.widgets$Finetuning_cluster_nbclust
-                     cluster <- stats::kmeans(standards,
-                                              centers = best_k, 
-                                              nstart = 25)
-                     cluster$cluster
-                   } else { # corresponds to the case k = 1 so no need for clustering
-                     as.integer(rep_len(1, nrow(standards)))
-                   }
-                  })
+            rv.custom$res_pval_FC$P_Value <- rv.custom$res_pval_tmp
+            
+            
+          } else if (rv.widgets$Scenario_choice == "Cluster"){
+            result <- fineTuningPeptCluster(data = rv$dataIn,
+                                            history = rv.custom$history,
+                                            method = rv.widgets$Finetuning_cluster_method,
+                                            nbclust = rv.widgets$Finetuning_cluster_nbclust,
+                                            profile = rv.widgets$Finetuning_cluster_protprofile)
+            
+            # Update values
+            rv.custom$history <- result$history
+            rv.custom$centered_means <- result$centered_means
+            rv.custom$res_clusters <- result$res_clusters
+            rv.widgets$FDRcontrol_cluster_plot_clust_fixed <- sort_clusters(unique(rv.custom$res_clusters))
+            
+          } else if (rv.widgets$Scenario_choice == "Aggregation") {
+            
+            nb_contr <- ncol(rv.custom$res_pval_FC$P_Value)
+            
+            rv.custom$res_pval_FC$P_Value <- switch(rv.widgets$Finetuning_aggreg_method,
+                      MinPval = {
+                        best.pval <- apply(rv.custom$res_pval_FC$P_Value, 1, min)
+                        rv.custom$colidx_pvalagg <- apply(rv.custom$res_pval_FC$P_Value, 1, which.min)
+                        #best.pval_colname <- colnames(rv.custom$res_pval_FC$P_Value)[rv.custom$colidx_pvalagg]
+                        
+                        sidak.pval <- 1-(1-best.pval)^nb_contr
+                        sidak.pval},
+                      MaxPval = {
+                        worst.pval <- apply(rv.custom$res_pval_FC$P_Value, 1, max)
+                        rv.custom$colidx_pvalagg <- apply(rv.custom$res_pval_FC$P_Value, 1, which.max)
+                        #worst.pval_colname <- colnames(rv.custom$res_pval_FC$P_Value)[rv.custom$colidx_pvalagg]
+                        
+                        sidak.pval <- worst.pval^nb_contr
+                        sidak.pval}
+                   )
+            rv.custom$res_pval_FC$logFC <- rep(NA, length(rv.custom$res_pval_FC$P_Value))
+            
+            rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'Finetuning', 'Aggregation_Method', rv.widgets$Finetuning_aggreg_method)
           }
-          nbclust <- length(unique(rv.custom$res_clusters))
           
-          rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'Finetuning', 'Clustering_Method', rv.widgets$Finetuning_cluster_method)
-          rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'Finetuning', 'Number_of_Clusters', nbclust)
-          rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'Finetuning', 'Protein_Profile_Method', rv.widgets$Finetuning_cluster_protprofile)
-          
-        } else if (rv.widgets$Scenario_choice == "Aggregation") {
-          rv.custom$comparison <- "aggregated"
-          nb_contr <- ncol(rv.custom$res_pval_FC$P_Value)
-          
-          rv.custom$res_pval_FC$P_Value <- switch(rv.widgets$Finetuning_aggreg_method,
-                    MinPval = {
-                      best.pval <- apply(rv.custom$res_pval_FC$P_Value, 1, min)
-                      rv.custom$colidx_pvalagg <- apply(rv.custom$res_pval_FC$P_Value, 1, which.min)
-                      #best.pval_colname <- colnames(rv.custom$res_pval_FC$P_Value)[rv.custom$colidx_pvalagg]
-                      
-                      sidak.pval <- 1-(1-best.pval)^nb_contr
-                      sidak.pval},
-                    MaxPval = {
-                      worst.pval <- apply(rv.custom$res_pval_FC$P_Value, 1, max)
-                      rv.custom$colidx_pvalagg <- apply(rv.custom$res_pval_FC$P_Value, 1, which.max)
-                      #worst.pval_colname <- colnames(rv.custom$res_pval_FC$P_Value)[rv.custom$colidx_pvalagg]
-                      
-                      sidak.pval <- worst.pval^nb_contr
-                      sidak.pval}
-                 )
-          rv.custom$res_pval_FC$logFC <- rep(NA, length(rv.custom$res_pval_FC$P_Value))
-          
-          rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'Finetuning', 'Aggregation_Method', rv.widgets$Finetuning_aggreg_method)
-        }
-        
-        # DO NOT MODIFY THE NEXT THREE LINES
-        dataOut$trigger <- MagellanNTK::Timestamp()
-        dataOut$value <- NULL
-        rv$steps.status["Finetuning"] <- MagellanNTK::stepStatus$VALIDATED
+          # DO NOT MODIFY THE NEXT THREE LINES
+          dataOut$trigger <- MagellanNTK::Timestamp()
+          dataOut$value <- NULL
+          rv$steps.status["Finetuning"] <- MagellanNTK::stepStatus$VALIDATED
+        })
       }
     })
     
@@ -1005,312 +955,289 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
         sidebar = tagList(
           uiOutput(ns('Pvaluecalibration_calibrationMethod_UI')),
           uiOutput(ns("Pvaluecalibration_numericValCalibration_UI")),
-          uiOutput(ns("Pvaluecalibration_nBins_UI"))
+          div(
+            style = "margin: 10px 0px 15px 20px; font-size: 20px; font-weight: 900;",
+            paste0("pi0 = ", round(as.numeric(rv.custom$pi0), digits = 2))
+          ),
+          div(
+            style = "white-space: nowrap;",
+            uiOutput(ns("Pvaluecalibration_nBins_UI"))
+          )
         ),
         content = tagList(
-          plotly::plotlyOutput(ns("histPValue")),
-          imageOutput(ns("calibrationPlotAll"), height = "800px"),
-          imageOutput(ns("calibrationPlot"), height = "400px")
-          # p(tags$strong(
-          #   paste0("value of pi0: ", round(as.numeric(rv.custom$pi0), digits = 2))
-          # ))
+          fluidRow(
+            tags$style(HTML(".cp-container img {margin: 0 !important;}")),
+            div(
+              class = "cp-container", style = "display: flex; margin-top: 10px; margin-bottom: 125px;",
+              imageOutput(ns("calibrationPlotAll")),
+              imageOutput(ns("calibrationPlot"))
+            ),
+            plotly::plotlyOutput(ns("histPValue"))
+          )
         )
       )
     })
     
     ### Common to all (Contrast/Cluster/Aggregation) -----
     ### _sidebar -----
+    # Widget - calibration method
     output$Pvaluecalibration_calibrationMethod_UI <- renderUI({
-      calibMethod_Choices <- c(
-        "Benjamini-Hochberg",
-        "st.boot", "st.spline",
-        "langaas", "jiang", "histo",
-        "pounds", "abh", "slim",
-        "numeric value"
-      )
-      names(calibMethod_Choices) <- calibMethod_Choices
-      
       widget <- selectInput(ns("Pvaluecalibration_calibrationMethod"), "Calibration method",
-                            choices = c("None" = "None", calibMethod_Choices),
-                            selected = rv.widgets$Pvaluecalibration_calibrationMethod,
-                            width = "200px"
+        choices = c("None" = "None", GetCalibMethod()),
+        selected = rv.widgets$Pvaluecalibration_calibrationMethod,
+        width = "200px"
       )
-      MagellanNTK::toggleWidget(widget,  rv$steps.enabled["Pvaluecalibration"])
-    })
-    
-    output$Pvaluecalibration_numericValCalibration_UI <- renderUI({
-      req(rv.widgets$Pvaluecalibration_calibrationMethod == "numeric value")
-      widget <- numericInput(ns("Pvaluecalibration_numericValCalibration"),
-                             "pi0",
-                             value = rv.widgets$Pvaluecalibration_numericValCalibration,
-                             min = 0,
-                             max = 1,
-                             step = 0.05
-      )
-      MagellanNTK::toggleWidget(widget, rv$steps.enabled["Pvaluecalibration"] &&
-                                  rv.widgets$Pvaluecalibration_calibrationMethod == "numeric value")
-    })
-    
-    output$Pvaluecalibration_nBins_UI <- renderUI({
-      req(rv$steps.status["Finetuning"] == MagellanNTK::stepStatus$VALIDATED)
-      req(rv.custom$res_pval_FC)
-      req(rv.custom$pi0)
-      
-      widget <- numericInput(
-        ns("Pvaluecalibration_nBinsHistpval"), 
-        "n bins histogram",
-        value = rv.widgets$Pvaluecalibration_nBinsHistpval,
-        min = 1,
-        max = 100,
-        step = 10,
-        width = "200px")
       
       MagellanNTK::toggleWidget(widget, rv$steps.enabled["Pvaluecalibration"])
     })
     
+    # Widget - numeric value
+    output$Pvaluecalibration_numericValCalibration_UI <- renderUI({
+      req(rv.widgets$Pvaluecalibration_calibrationMethod == "numeric value")
+      
+      # Use the current input value if available; otherwise, use the initial reactive value
+      widget_value <- if (!is.null(input$Pvaluecalibration_numericValCalibration)) {
+        input$Pvaluecalibration_numericValCalibration
+      } else {
+        rv.widgets$Pvaluecalibration_numericValCalibration
+      }
+      
+      widget <- shinyWidgets::autonumericInput(
+        ns("Pvaluecalibration_numericValCalibration"),
+        label = "Proportion of TRUE null hypothesis",
+        value = widget_value,
+        width = "150px",
+        minimumValue = 0,
+        maximumValue = 1,
+        decimalCharacter = ".",
+        decimalPlaces = 2,
+        modifyValueOnWheel = FALSE,
+        align = "left"
+      )
+      
+      MagellanNTK::toggleWidget(widget, rv$steps.enabled["Pvaluecalibration"])
+    })
+    
+    # Update numeric value
+    observeEvent(input$Pvaluecalibration_numericValCalibration, {
+      rv.widgets$Pvaluecalibration_numericValCalibration <- input$Pvaluecalibration_numericValCalibration
+    })
+    
+    # Debounce the reactive value ONLY for the plot (300ms delay)
+    # Makes it so the plot does not flicker if changes too quickly
+    debounced_numericVal <- debounce(
+      reactive({
+        rv.widgets$Pvaluecalibration_numericValCalibration
+      }),
+      300 # Adjust delay as needed
+    )
+    
+    # Widget - nb bins
+    output$Pvaluecalibration_nBins_UI <- renderUI({
+      req(rv.custom$res_pval_FC)
+      
+      widget <- selectInput(
+        ns("Pvaluecalibration_nBinsHistpval"),
+        "n bins of p-value histogram",
+        choices = c(1, seq(from = 10, to = 100, by = 10)),
+        selected = rv.widgets$Pvaluecalibration_nBinsHistpval,
+        width = "100px"
+      )
+      
+      MagellanNTK::toggleWidget(widget, rv$steps.enabled["Pvaluecalibration"])
+    })
 
     ### _content -----
-    ###GRAPH HISTO
-    histPValue <- reactive({
-      req(rv.custom$res_pval_FC)
-      req(rv.custom$pi0)
-      req(rv.widgets$Pvaluecalibration_nBinsHistpval)
-      req(rv.widgets$Hypothesistest_thlogFC)
-      req(!is.na(rv.widgets$Hypothesistest_thlogFC))
-      req(length(rv.custom$res_pval_FC$logFC) > 0)
-      
-      if (rv.widgets$Scenario_choice == "Contrast" & rv.widgets$Hypothesistest_contrastchoice == "Stacked"){
-        t <- unlist(rv.custom$res_pval_FC_stacked$P_Value)
-        t <- t[which(abs(rv.custom$res_pval_FC_stacked$logFC) >= rv.widgets$Hypothesistest_thlogFC)]
-      }else{
-        t <- unlist(rv.custom$res_pval_FC$P_Value)
-        if (rv.widgets$Scenario_choice == "Contrast"){
-          t <- t[which(abs(rv.custom$res_pval_FC$logFC) >= rv.widgets$Hypothesistest_thlogFC)]
-        }
-      }
-      toDelete <- which(t > 1)
-      if (length(toDelete) > 0) {
-        t <- t[-toDelete]
-      }
-
-      DaparToolshed::histPValue_HC(t,
-                                   bins = as.numeric(round(rv.widgets$Pvaluecalibration_nBinsHistpval, 0)),
-                                   pi0 = rv.custom$pi0)
-    })
-
-    output$histPValue <- plotly::renderPlotly({
-      histPValue()
-    })
-
-
     ###GRAPH ALL
-    calibrationPlotAll <- reactive({
-      rv.custom$res_pval_FC
-      req(rv$steps.status["Finetuning"] == MagellanNTK::stepStatus$VALIDATED)
-      req(!is.na(rv.widgets$Hypothesistest_thlogFC))
-      req(length(rv.custom$res_pval_FC$logFC) > 0)
-
-      if (rv.widgets$Scenario_choice == "Contrast" & rv.widgets$Hypothesistest_contrastchoice == "Stacked"){
-        t <- unlist(rv.custom$res_pval_FC_stacked$P_Value)
-        t <- t[which(abs(rv.custom$res_pval_FC_stacked$logFC) >= rv.widgets$Hypothesistest_thlogFC)]
-      }else{
-        t <- unlist(rv.custom$res_pval_FC$P_Value)
-        if (rv.widgets$Scenario_choice == "Contrast"){
-          t <- t[which(abs(rv.custom$res_pval_FC$logFC) >= rv.widgets$Hypothesistest_thlogFC)]
-        }
-      }
-      toDelete <- which(t > 1)
-      if (length(toDelete) > 0) {
-        t <- t[-toDelete]
-      }
-
-      l <- NULL
-      result <- tryCatch(
-        {
-          l <- catchToList(DaparToolshed::wrapperCalibrationPlot(t, "ALL"))
-          .warns <- l$warnings[grep("Warning:", l$warnings)]
-          rv.custom$errMsgCalibrationPlotAll <- .warns
-        },
-        warning = function(w) {
-          shinyjs::info(paste("Calibration Plot All methods", ":",
-                              conditionMessage(w),
-                              sep = " "
-          ))
-        },
-        error = function(e) {
-          shinyjs::info(paste("Calibration Plot All methods", ":",
-                              conditionMessage(e),
-                              sep = " "
-          ))
-        },
-        finally = {
-          # cleanup-code
-        }
-      )
+    # Get values for all methods calibration plot
+    calibrationAllData <- reactive({
+      req(rv$dataIn)
+      req(rv.custom$res_pval_FC)
+      #req(length(rv.custom$res_pval_FC$logFC) > 0)
+      
+      getPValueNonPushed(rv.custom$res_pval_FC$P_Value)
     })
-
-    output$calibrationPlotAll <- renderImage(
-      {
-        outfile <- tempfile(fileext = ".png")
-
-        # Generate a png
-        png(outfile, width = 600, height = 500)
-        calibrationPlotAll()
-        dev.off()
-
-        # Return a list
-        list(
-          src = outfile,
-          alt = "This is alternate text"
-        )
+    
+    # Plot - all methods calibration plot
+    output$calibrationPlotAll <- renderImage({
+        dat <- unlist(calibrationAllData())
+        
+        withProgress(message = "", detail = "", value = 0, {
+          incProgress(0.5, detail = "Building calibration plots...")
+          
+          outfile <- tempfile(fileext = ".png")
+          # Open the PNG device FIRST
+          grDevices::png(outfile, width = 600, height = 500)
+          # Run the function while the PNG device is active.
+          # wrapperCalibrationPlot() draws into this device.
+          ll <- tryCatch(
+            catchToList(DaparToolshed::wrapperCalibrationPlot(
+              dat,
+              "ALL"
+            )),
+            error = function(e) {
+              shinyjs::info(paste("Calibration plot all methods: ", conditionMessage(e)))
+              NULL
+            }
+          )
+          # Close the PNG device
+          grDevices::dev.off()
+          
+          # Store warnings
+          if (!is.null(ll)) {
+            rv.custom$errMsgCalibrationPlot <- ll$warnings[grep("Warning:", ll$warnings)]
+          }
+          
+          list(src = outfile, alt = "Calibration plot")
+        })
       },
       deleteFile = TRUE
     )
-
-
+    
+    # Txt if error in all methods calibration plot
     output$errMsgCalibrationPlotAll <- renderUI({
       rv.custom$errMsgCalibrationPlotAll
       req(rv$dataIn)
       req(!is.null(rv.custom$errMsgCalibrationPlotAll))
-
+      
       txt <- NULL
       for (i in seq_along(rv.custom$errMsgCalibrationPlotAll)) {
         txt <- paste(txt, "errMsgCalibrationPlotAll:",
                      rv.custom$errMsgCalibrationPlotAll[i], "<br>",
-                     sep = "")
+                     sep = ""
+        )
       }
-
-      div(HTML(txt), style = "color:red")
-    })
-
-    ###GRAPH METHOD CONTENT
-    calibrationPlot <- reactive({
-      req(rv.custom$res_pval_FC)
-      req(rv$dataIn)
-      req(length(rv.custom$res_pval_FC$logFC) > 0)
-      if (rv.widgets$Scenario_choice == "Contrast" & rv.widgets$Hypothesistest_contrastchoice == "Stacked"){
-        t <- unlist(rv.custom$res_pval_FC_stacked$P_Value)
-        t <- t[which(abs(rv.custom$res_pval_FC_stacked$logFC) >= rv.widgets$Hypothesistest_thlogFC)]
-      }else{
-        t <- unlist(rv.custom$res_pval_FC$P_Value)
-        if (rv.widgets$Scenario_choice == "Contrast"){
-          t <- t[which(abs(rv.custom$res_pval_FC$logFC) >= rv.widgets$Hypothesistest_thlogFC)]
-        }
-      }
-      toDelete <- which(t > 1)
-      if (length(toDelete) > 0) {
-        t <- t[-toDelete]
-      }
-
-      l <- NULL
-      ll <- NULL
-      result <- tryCatch(
-        {
-          if ((rv.widgets$Pvaluecalibration_calibrationMethod == "numeric value") &&
-              !is.null(rv.widgets$Pvaluecalibration_numericValCalibration)) {
-
-            ll <- catchToList(
-              DaparToolshed::wrapperCalibrationPlot(
-                t,
-                rv.widgets$Pvaluecalibration_numericValCalibration
-              )
-            )
-            .warns <- ll$warnings[grep("Warning:", ll$warnings)]
-            rv.custom$errMsgCalibrationPlot <- .warns
-          } else if (rv.widgets$Pvaluecalibration_calibrationMethod == "Benjamini-Hochberg") {
-            ll <- catchToList(DaparToolshed::wrapperCalibrationPlot(t, 1))
-            .warns <- ll$warnings[grep("Warning:", ll$warnings)]
-            rv.custom$errMsgCalibrationPlot <- .warns
-          } else {
-            ll <- catchToList(
-              DaparToolshed::wrapperCalibrationPlot(t, rv.widgets$Pvaluecalibration_calibrationMethod)
-            )
-            .warns <- ll$warnings[grep("Warning:", ll$warnings)]
-            rv.custom$errMsgCalibrationPlot <- .warns
-          }
-          rv.custom$pi0 <- ll$value$pi0
-
-        },
-        warning = function(w) {
-          shinyjs::info(paste("Calibration plot", ":",
-                              conditionMessage(w),
-                              sep = " "
-          ))
-        },
-        error = function(e) {
-          shinyjs::info(paste("Calibration plot", ":",
-                              conditionMessage(e),
-                              sep = " "
-          ))
-        },
-        finally = {
-          # cleanup-code
-        }
+      
+      div(
+        id = ns("div_errMsgCalibrationPlotAll"),
+        HTML(txt), style = "color:red"
       )
     })
 
+    ###GRAPH METHOD CONTENT
+    # Get values for selected method calibration plot
+    calibrationData <- reactive({
+      req(rv$dataIn)
+      req(rv.custom$res_pval_FC)
+      #req(length(rv.custom$res_pval_FC$logFC) > 0)
+      
+      pval <- getPValueNonPushed(rv.custom$res_pval_FC$P_Value)
+      
+      calibration_value <- get_calibration_method(
+        rv.widgets$Pvaluecalibration_calibrationMethod,
+        debounced_numericVal()
+      )
+      
+      list(pval = pval, calibration_value = calibration_value)
+    })
+    
+    # Plot - selected method calibration plot
     output$calibrationPlot <- renderImage({
-        outfile <- tempfile(fileext = ".png")
-
-        # Generate a png
-        png(outfile, width = 600, height = 500)
-        calibrationPlot()
-        dev.off()
-
-        # Return a list
-        list(
-          src = outfile,
-          alt = "This is alternate text"
-        )
-      }, deleteFile = TRUE
+        dat <- calibrationData()
+        
+        withProgress(message = "", detail = "", value = 0, {
+          incProgress(0.5, detail = "Building calibration plots...")
+          
+          outfile <- tempfile(fileext = ".png")
+          # Open the PNG device FIRST
+          grDevices::png(outfile, width = 600, height = 500)
+          # Run the function while the PNG device is active.
+          # wrapperCalibrationPlot() draws into this device.
+          ll <- tryCatch(
+            catchToList(
+              DaparToolshed::wrapperCalibrationPlot(
+                dat$pval,
+                dat$calibration_value
+              )
+            ),
+            error = function(e) {
+              shinyjs::info(paste("Calibration plot:", conditionMessage(e)))
+              NULL
+            }
+          )
+          # Close the PNG device
+          grDevices::dev.off()
+          
+          # Store pi0 AFTER the calculation
+          if (!is.null(ll) && !is.null(ll$value) && !is.null(ll$value$pi0)) {
+            rv.custom$pi0 <- ll$value$pi0
+          }
+          # Store warnings
+          if (!is.null(ll)) {
+            rv.custom$errMsgCalibrationPlot <- ll$warnings[grep("Warning:", ll$warnings)]
+          }
+          
+          list(src = outfile, alt = "Calibration plot")
+        })
+      },
+      deleteFile = TRUE
     )
-
+    
+    # Txt if error in selected method calibration plot
     output$errMsgCalibrationPlot <- renderUI({
       req(rv.custom$errMsgCalibrationPlot)
       req(rv$dataIn)
-
+      
       txt <- NULL
+      
       for (i in seq_along(rv.custom$errMsgCalibrationPlot)) {
         txt <- paste(txt, "errMsgCalibrationPlot: ",
                      rv.custom$errMsgCalibrationPlot[i], "<br>",
-                     sep = "")
+                     sep = ""
+        )
       }
-
-      div(HTML(txt), style = "color:red")
-    })
-
-
-    ###UTILS
-    GetCalibrationMethod <- reactive({
-      req(rv.widgets$Pvaluecalibration_numericValCalibration)
-      req(rv.widgets$Pvaluecalibration_calibrationMethod != 'None')
-      .calibMethod <- NULL
-      if (rv.widgets$Pvaluecalibration_calibrationMethod == "Benjamini-Hochberg") {
-        .calibMethod <- 1
-      } else if (rv.widgets$Pvaluecalibration_calibrationMethod == "numeric value") {
-        .calibMethod <- as.numeric(rv.widgets$Pvaluecalibration_numericValCalibration)
-      } else {
-        .calibMethod <- rv.widgets$Pvaluecalibration_calibrationMethod
-      }
-      .calibMethod
+      
+      div(
+        id = ns("div_errMsgCalibrationPlot"),
+        HTML(txt), style = "color:red"
+      )
     })
     
+    ###GRAPH HISTO
+    # Plot - histogram
+    output$histPValue <- plotly::renderPlotly({
+      req(rv.custom$res_pval_FC)
+      req(rv.custom$pi0)
+      req(rv.widgets$Pvaluecalibration_nBinsHistpval)
+      
+      DaparToolshed::histPValue_HC(getPValueNonPushed(rv.custom$res_pval_FC$P_Value),
+                                   bins = as.numeric(rv.widgets$Pvaluecalibration_nBinsHistpval),
+                                   pi0 = rv.custom$pi0
+      )
+    })
     
     ### btnEvent -----
     observeEvent(req(btnEvents()), ignoreInit = TRUE, ignoreNULL = TRUE, {
       req(grepl('Pvaluecalibration', btnEvents()))
+      req(rv$dataIn)
       
-      if (is.null(rv$dataIn)) {
+      if (is.null(rv.widgets$Pvaluecalibration_calibrationMethod)) {
         shinyjs::info(btnVentsMasg)
         
       } else {
-        rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'Pvaluecalibration', 'Calibration_Method', rv.widgets$Pvaluecalibration_calibrationMethod)
-        rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'Pvaluecalibration', 'pi0', rv.custom$pi0)
-        
-        # DO NOT MODIFY THE NEXT THREE LINES
-        dataOut$trigger <- MagellanNTK::Timestamp()
-        dataOut$value <- NULL
-        rv$steps.status["Pvaluecalibration"] <- MagellanNTK::stepStatus$VALIDATED
+        shiny::withProgress(message = paste0("Performing p-value calbration", id), {
+          shiny::incProgress(0.5)
+          # Get calibration method
+          rv.custom$GetCalibrationMethod <- get_calibration_method(
+            calibration_method = rv.widgets$Pvaluecalibration_calibrationMethod,
+            numeric_value = rv.widgets$Pvaluecalibration_numericValCalibration
+          )
+          
+          # Perform p-value calibration sub-step
+          result <- pvalCalibrationPept(
+            history = rv.custom$history,
+            calibmet = rv.custom$GetCalibrationMethod,
+            pi0 = rv.custom$pi0,
+            h1concent = rv.custom$calibrationRes$h1.concentration,
+            unifunder = rv.custom$calibrationRes$unif.under
+          )
+          rv.custom$history <- result$history
+          
+          # DO NOT MODIFY THE NEXT THREE LINES
+          dataOut$trigger <- MagellanNTK::Timestamp()
+          dataOut$value <- NULL
+          rv$steps.status["Pvaluecalibration"] <- MagellanNTK::stepStatus$VALIDATED
+        })
       }
     })
     
@@ -1333,14 +1260,11 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
           uiOutput(ns('FDRcontrol_plot_contrast_ui')),
           uiOutput(ns('FDRcontrol_plot_cluster_ui')),
           uiOutput(ns('FDRcontrol_plot_aggreg_ui')),
+          
           downloadButton(ns("FDRcontrol_download_SelectedItems_UI"),
                          "Selected final results (Excel file)", class = "btn-info"),
-          tabsetPanel(
-            id = ns("hidden_tabs"),
-            type = "hidden",
-            tabPanelBody("panelNULL", NULL),
-            tabPanelBody("panel1", DT::DTOutput(ns("FDR_selectedItems_UI")))
-          )
+          DT::DTOutput(ns("FDR_selectedItems_UI")),
+          br()
         )
       )
     })
@@ -1367,7 +1291,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
         mod_volcanoplot_ui(ns("FDR_volcano")),
         div(uiOutput(ns("FDR_nbSelectedItems_ui")),
             br(),
-            uiOutput(ns("FDRcontrol_Pairwisecomparison_tooltipInfo_UI")))
+            uiOutput(ns("FDRcontrol_tooltipInfo_UI")))
         )
       
       MagellanNTK::toggleWidget(widget, rv$steps.enabled["FDRcontrol"])
@@ -1380,41 +1304,17 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       group = reactive({rv.custom$cond}),
       thlogfc = reactive({rv.widgets$Hypothesistest_thlogFC}),
       thpval = reactive({rv.custom$FDRcontrol_thpval}),
-      tooltip = reactive({rv.custom$FDRcontrol_Pairwisecomparison_tooltipInfo}), 
+      tooltip = reactive({rv.custom$FDRcontrol_tooltipInfo}), 
       remoteReset = reactive({remoteReset()}),
       is.enabled = reactive({rv$steps.enabled["FDRcontrol"]})
     )
     
-    output$FDRcontrol_Pairwisecomparison_tooltipInfo_UI <- renderUI({
-      req(rv$dataIn)
-      req(rv.widgets$FDRcontrol_Pairwisecomparison_tooltipInfo)
-      
-      widget <- tagList(
-        selectInput(ns("FDRcontrol_Pairwisecomparison_tooltipInfo"),
-                    label = "Tooltip",
-                    choices = rv.custom$rowdatacolname,
-                    selected = rv.widgets$FDRcontrol_Pairwisecomparison_tooltipInfo,
-                    multiple = TRUE,
-                    selectize = FALSE,
-                    width = "300px", 
-                    size = 5),
-        actionButton(ns("Pairwisecomparison_validTooltipInfo"),  "Validate tooltip choice", 
-                     class = "btn-info")
-      )
-      
-      MagellanNTK::toggleWidget(widget, rv$steps.enabled["FDRcontrol"])
-    })
-    
-    observeEvent(input$Pairwisecomparison_validTooltipInfo, {
-      rv.custom$FDRcontrol_Pairwisecomparison_tooltipInfo <- rv.widgets$FDRcontrol_Pairwisecomparison_tooltipInfo
-    })
-    
-    
     ### Cluster - Plot -----
+    # All content for cluster scenario
     output$FDRcontrol_plot_cluster_ui <- renderUI({
       req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
       req(rv.widgets$Scenario_choice == "Cluster")
-      req(Build_pval_table()$isDifferential)
+      req(Pval_table()$isDifferential)
       
       tagList(
         fluidRow(
@@ -1425,14 +1325,21 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
               plotly::plotlyOutput(ns("FDRcontrol_plot_cluster_plot_unique"))
             }),
           column(width = 4,
-            uiOutput(ns('FDRcontrol_plot_cluster_param')))
+            tagList(uiOutput(ns('FDRcontrol_plot_cluster_param')),
+                    uiOutput(ns("FDR_nbSelectedItems_ui")),
+                    br(),
+                    uiOutput(ns("FDRcontrol_tooltipInfo_UI")))
+            )
         )
       )
     })
     
+    # Widget - Plot choice
     output$FDRcontrol_plot_cluster_param <- renderUI({
       req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
       req(rv.widgets$Scenario_choice == "Cluster")
+      
+      cl <- sort_clusters(unique(rv.custom$res_clusters))
       
       widget1 <- radioButtons(ns("FDRcontrol_cluster_plot_type"), 
                               "Type of graph",
@@ -1440,107 +1347,48 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
                               selected = rv.widgets$FDRcontrol_cluster_plot_type)
       widget2 <- selectInput(ns("FDRcontrol_cluster_plot_clust"), 
                              "Cluster to plot",
-                             choices = unique(rv.custom$res_clusters),
+                             choices = cl,
                              selected = rv.widgets$FDRcontrol_cluster_plot_clust,
                              width = "200px")
+      widget3 <- selectInput(ns("FDRcontrol_cluster_plot_clust_fixed"), 
+                             "Cluster to plot",
+                             choices = cl,
+                             selected = rv.widgets$FDRcontrol_cluster_plot_clust_fixed,
+                             width = "200px",
+                             multiple = TRUE)
       
       tagList(
-          uiOutput(ns("FDR_nbSelectedItems_ui")),
-          MagellanNTK::toggleWidget(widget1, rv$steps.enabled['FDRcontrol']),
-          if (rv.widgets$FDRcontrol_cluster_plot_type == "Interactive"){
-            MagellanNTK::toggleWidget(widget2, rv$steps.enabled['FDRcontrol'])}
+        MagellanNTK::toggleWidget(widget1, rv$steps.enabled['FDRcontrol']),
+        if (rv.widgets$FDRcontrol_cluster_plot_type == "Interactive"){
+          MagellanNTK::toggleWidget(widget2, rv$steps.enabled['FDRcontrol'])
+        } else {
+          MagellanNTK::toggleWidget(widget3, rv$steps.enabled['FDRcontrol'])
+        }
       )
     })
     
+    # Plot - Cluster fixed graph
     output$FDRcontrol_plot_cluster_plot_mult <- renderPlot({
       req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
       req(rv.widgets$Scenario_choice == "Cluster")
-      req(Build_pval_table()$isDifferential)
+      req(Pval_table()$isDifferential)
       
-      df <- as.data.frame(rv.custom$centered_means)
-      vars <- colnames(rv.custom$centered_means)
-      df$flag <- Build_pval_table()$isDifferential
-      df$cluster <- rv.custom$res_clusters
-      
-      clusters <- unique(rv.custom$res_clusters)  
-      
-      n_clust <- length(clusters)
-      n_col <- ceiling(sqrt(n_clust))
-      n_row <- ceiling(n_clust / n_col)
-      
-      par(mfrow = c(n_row, n_col), mar = c(4,4,3,1))
-      
-      for (cl in clusters) {
-        
-        df_cluster <- df[df$cluster == cl, ]
-        x_pos <- seq_along(vars)
-        cols <- ifelse(df_cluster$flag == 1, "orange", "grey")
-        
-        ylim_range <- range(as.matrix(df_cluster[, vars]), na.rm = TRUE)
-        
-        plot(x_pos,
-             as.numeric(df_cluster[1, vars]),
-             type = "n",
-             xaxt = "n",
-             xlab = "Condition",
-             ylab = "Protein profile value",
-             main = paste("Cluster", cl),
-             ylim = ylim_range)
-        
-        axis(1, at = x_pos, labels = vars)
-        
-        for (i in seq_len(nrow(df_cluster))) {
-          lines(x_pos,
-                as.numeric(df_cluster[i, vars]),
-                col = adjustcolor(cols[i], alpha.f = 0.7),
-                lwd = 1)
-        }
-        
-        legend("topright",
-               legend = c("Differential", "Non differential"),
-               col = c("orange", "grey"),
-               lty = 1,
-               cex = 0.8,
-               bty = "n")
-      }
-      
-      # Reset layout
-      par(mfrow = c(1,1))
+      clusterFixedPlot(pval_table = Pval_table(),
+                       centered_means = rv.custom$centered_means,
+                       clustersAll = rv.custom$res_clusters,
+                       clustSelect = rv.widgets$FDRcontrol_cluster_plot_clust_fixed)
     })
     
+    # Plot - Cluster interactive graph
     output$FDRcontrol_plot_cluster_plot_unique <- plotly::renderPlotly({
       req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
       req(rv.widgets$Scenario_choice == "Cluster")
-      req(Build_pval_table()$isDifferential)
+      req(Pval_table()$isDifferential)
 
-      df <- as.data.frame(rv.custom$centered_means)
-      vars <- colnames(rv.custom$centered_means)
-      df$flag <- Build_pval_table()$isDifferential
-      df$cluster <- rv.custom$res_clusters
-
-      clusters <- unique(rv.custom$res_clusters)
-
-
-      df_cluster <- df[df$cluster == rv.widgets$FDRcontrol_cluster_plot_clust, ]
-
-      series_list <- lapply(seq_len(nrow(df_cluster)), function(i) {
-        flag_value <- df_cluster$flag[i]
-        list(
-          name = rownames(df_cluster)[i],
-          data = as.numeric(df_cluster[i, vars]),
-          color = ifelse(flag_value == 1, "orange", "grey"),
-          showInLegend = FALSE
-        )
-      })
-
-      highcharter::highchart() |>
-        highcharter::hc_chart(type = "line") |>
-        highcharter::hc_title(text = paste0("Cluster ", rv.widgets$FDRcontrol_cluster_plot_clust)) |>
-        highcharter::hc_xAxis(categories = vars, title = list(text = "Condition")) |>
-        highcharter::hc_yAxis(title = list(text = "Protein profile value")) |>
-        highcharter::hc_add_series_list(series_list) |>
-        highcharter::hc_add_series(name = "Differential", data = list(), color = "orange") |>
-        highcharter::hc_add_series(name = "Non differential", data = list(), color = "grey")
+      clusterInteractivePlot(pval_table = Pval_table(),
+                             centered_means = rv.custom$centered_means,
+                             clustersAll = rv.custom$res_clusters,
+                             clustSelect = rv.widgets$FDRcontrol_cluster_plot_clust)
     })
     
     ### Aggregation - Plot -----
@@ -1559,7 +1407,9 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
                  column(width = 4,
                         uiOutput(ns("FDR_nbSelectedItems_ui")),
                         br(),
-                        uiOutput(ns("FDRcontrol_plot_aggreg_param")))
+                        uiOutput(ns("FDRcontrol_plot_aggreg_param")),
+                        br(),
+                        uiOutput(ns("FDRcontrol_tooltipInfo_UI")))
         ))
     })
     
@@ -1591,150 +1441,13 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       
       withProgress(message = "", detail = "", value = 0, {
         incProgress(0.5, detail = "Making plot")
-        pal <- list(diff = "orange", nondiff = "gray")
-        clickFunction <-
-          shinyjqui::JS(paste0(
-            "function(event) {Shiny.onInputChange('",
-            ns("eventPointClicked"),
-            "', [this.index]+'_'+ [this.series.name]);}"
-          ))
-        
-        fcunique <- rv.custom$res_pval_FC_complete$logFC[cbind(seq(length(rv.custom$res_pval_FC$logFC)), rv.custom$colidx_pvalagg)]
-        df <- data.frame(
-          x = fcunique,
-          y = -log10(rv.custom$res_pval_FC$P_Value),
-          index = seq(length(rv.custom$res_pval_FC$P_Value)),
-          xmin = apply(rv.custom$res_pval_FC_complete$logFC, 1, min, na.rm = TRUE),
-          xmax = apply(rv.custom$res_pval_FC_complete$logFC, 1, max, na.rm = TRUE),
-          ymin = -log10(apply(rv.custom$res_pval_FC_complete$P_Value, 1, max, na.rm = TRUE)),
-          ymax = -log10(apply(rv.custom$res_pval_FC_complete$P_Value, 1, min, na.rm = TRUE)),
-          tooltip_ProtName = names(rv.custom$res_pval_FC$P_Value)
-        )
-        df <- cbind(df,
-                    g = ifelse(df$y >= rv.custom$FDRcontrol_thpval, "g1", "g2")
-        )
-        txt_tooltip <- "{point.tooltip_ProtName} <br>"
-        
-        title <- paste0("Aggregated p-values (", rv.widgets$Finetuning_aggreg_method, ")")
-        
-        if (rv.widgets$FDRcontrol_aggreg_plot_rep == "Ellipse"){
-          create_ellipse <- function(x, y, rx, ry, n = 40) {
-            theta <- seq(0, 2 * pi, length.out = n)
-            xvals <- x + rx * cos(theta)
-            yvals <- y + ry * sin(theta)
-            
-            # Highcharts format = list(x, y)
-            lapply(seq_along(xvals), function(i) {
-              list(xvals[i], yvals[i])
-            })
-          }
-          
-          # create ellipses
-          ellipses_list <- lapply(seq_len(nrow(df)), function(i) {
-            rx <- (df$xmax[i] - df$xmin[i]) / 2
-            ry <- (df$ymax[i] - df$ymin[i]) / 2
-            
-            ell <- create_ellipse(df$x[i], df$y[i], rx, ry)
-            
-            col <- if (df$g[i] == "g1") {
-              "rgba(255,165,0,0.20)"
-            } else {
-              "rgba(128,128,128,0.20)"
-            }
-            
-            list(
-              type = "polygon",
-              data = ell,
-              color = col,
-              lineWidth = 1,
-              enableMouseTracking = FALSE,
-              showInLegend = FALSE
-            )
-          })
-          
-          hc <- highcharter::highchart() |>
-            highcharter::hc_add_series_list(ellipses_list)
-        } else if (rv.widgets$FDRcontrol_aggreg_plot_rep == "FC interval") {
-          df_seg <- do.call(rbind, lapply(seq_len(nrow(df)), function(i) {
-            data.frame(
-              x = c(df$xmin[i], df$xmax[i]),
-              y = c(df$y[i], df$y[i]),
-              id = i
-            )
-          }))
-          
-          hc <- highcharter::highchart() |>
-            highcharter::hc_add_series(
-              data = df_seg,
-              type = "line",
-              highcharter::hcaes(x = x, y = y, group = id),
-              color = "darkgrey",
-              lineWidth = 1,
-              enableMouseTracking = FALSE,
-              marker = list(enabled = FALSE),
-              showInLegend = FALSE
-            )
-        } else {
-          hc <- highcharter::highchart()
-        }
-        
-        hc <- hc |>
-          highcharter::hc_add_series(data = df, type = "scatter", highcharter::hcaes(x, y, group = g)) |>
-          highcharter::hc_colors(c(pal$diff, pal$nondiff)) |>
-          DaparToolshed::my_hc_chart(zoomType = "xy", chartType = "scatter") |>
-          highcharter::hc_legend(enabled = FALSE) |>
-          highcharter::hc_title(
-            text = title,
-            margin = 20, align = "center",
-            style = list(size = 20, color = "black", useHTML = TRUE)
-          ) |>
-          highcharter::hc_yAxis(title = list(text = "-log10(pValue)"),
-                                min = -0.1,
-                                startOnTick = FALSE,
-                                plotLines = list(
-                                  list(
-                                    value = rv.custom$FDRcontrol_thpval,
-                                    color = "grey",
-                                    width = 3,
-                                    dashStyle = "Dash"
-                                  )
-                                )) |>
-          highcharter::hc_xAxis(
-            title = list(text = "logFC"),
-            plotLines = list(
-              list(
-                color = "grey",
-                width = 1,
-                value = 0,
-                zIndex = 5
-              )
-            )
-          ) |>
-          highcharter::hc_tooltip(headerFormat = "", pointFormat = txt_tooltip) |>
-          highcharter::hc_plotOptions(
-            scatter = list(
-              marker = list(
-                radius = 4,
-                lineWidth = 1,
-                lineColor = "white",
-                symbol = "circle"
-              )
-            ),
-            line = list(
-              marker = list(enabled = FALSE),
-              dashStyle = "Dash"
-            ),
-            series = list(
-              animation = list(duration = 100),
-              cursor = "pointer",
-              point = list(events = list(
-                click = clickFunction
-              ))
-            )
-          ) |>
-          DaparToolshed::my_hc_ExportMenu(filename = "volcanoplot")
+        aggInteractivePlot(resComp = rv.custom$res_pval_FC_complete,
+                           resAgg = rv.custom$res_pval_FC,
+                           idxPval = rv.custom$colidx_pvalagg,
+                           thpval = rv.custom$FDRcontrol_thpval,
+                           method = rv.widgets$Finetuning_aggreg_method,
+                           logFCrep = rv.widgets$FDRcontrol_aggreg_plot_rep)
       })
-      hc
     })
     
     output$FDRcontrol_plot_aggreg_plot_volcano_base <- renderPlot({
@@ -1742,86 +1455,12 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       req(rv.widgets$Scenario_choice == "Aggregation")
       req(rv.widgets$FDRcontrol_aggreg_plot_type == "Fixed")
       
-      pal <- list(diff = "orange", nondiff = "gray")
-      fcunique <- rv.custom$res_pval_FC_complete$logFC[
-        cbind(seq(length(rv.custom$res_pval_FC$logFC)),
-              rv.custom$colidx_pvalagg)
-      ]
-      df <- data.frame(
-        x = fcunique,
-        y = -log10(rv.custom$res_pval_FC$P_Value),
-        xmin = apply(rv.custom$res_pval_FC_complete$logFC, 1, min, na.rm = TRUE),
-        xmax = apply(rv.custom$res_pval_FC_complete$logFC, 1, max, na.rm = TRUE),
-        ymin = -log10(apply(rv.custom$res_pval_FC_complete$P_Value, 1, max, na.rm = TRUE)),
-        ymax = -log10(apply(rv.custom$res_pval_FC_complete$P_Value, 1, min, na.rm = TRUE))
-      )
-      df$g <- ifelse(df$y >= rv.custom$FDRcontrol_thpval, "g1", "g2")
-      cols <- ifelse(df$g == "g1", pal$diff, pal$nondiff)
-      
-      plot(
-        df$x, df$y,
-        pch = 16,
-        col = cols,
-        cex = 1,
-        xlab = "logFC",
-        ylab = "-log10(pValue)",
-        main = paste0("Aggregated p-values (", rv.widgets$Finetuning_aggreg_method, ")")
-      )
-      
-      abline(v = 0, col = "grey", lwd = 1)
-      abline(h = rv.custom$FDRcontrol_thpval, col = "grey", lwd = 2, lty = 2)
-      
-      if (rv.widgets$FDRcontrol_aggreg_plot_rep == "Ellipse") {
-        
-        draw_ellipse <- function(x, y, rx, ry, n = 40) {
-          theta <- seq(0, 2*pi, length.out = n)
-          xs <- x + rx * cos(theta)
-          ys <- y + ry * sin(theta)
-          polygon(xs, ys, border = NA, col = rgb(0, 0, 0, 0.05))
-        }
-        
-        for (i in seq_len(nrow(df))) {
-          rx <- (df$xmax[i] - df$xmin[i]) / 2
-          ry <- (df$ymax[i] - df$ymin[i]) / 2
-          
-          if (is.finite(rx) && is.finite(ry) && rx > 0 && ry > 0) {
-            
-            col <- if (df$g[i] == "g1") {
-              rgb(1, 0.65, 0, 0.08)   # orange transparent
-            } else {
-              rgb(0.5, 0.5, 0.5, 0.08)
-            }
-            
-            theta <- seq(0, 2*pi, length.out = 40)
-            xs <- df$x[i] + rx * cos(theta)
-            ys <- df$y[i] + ry * sin(theta)
-            
-            polygon(xs, ys, border = NA, col = col)
-          }
-        }
-        
-      } else if (rv.widgets$FDRcontrol_aggreg_plot_rep == "FC interval") {
-        
-        for (i in seq_len(nrow(df))) {
-          segments(
-            x0 = df$xmin[i],
-            y0 = df$y[i],
-            x1 = df$xmax[i],
-            y1 = df$y[i],
-            col = "darkgrey",
-            lwd = 1
-          )
-        }
-      }
-      
-      points(
-        df$x, df$y,
-        pch = 21,
-        bg = cols,
-        col = "white",
-        lwd = 1,
-        cex = 1.2
-      )
+      aggFixedPlot(resComp = rv.custom$res_pval_FC_complete,
+                   resAgg = rv.custom$res_pval_FC,
+                   idxPval = rv.custom$colidx_pvalagg,
+                   thpval = rv.custom$FDRcontrol_thpval,
+                   method = rv.widgets$Finetuning_aggreg_method,
+                   logFCrep = rv.widgets$FDRcontrol_aggreg_plot_rep)
     })
     
     ### Common to all (Contrast/Cluster/Aggregation) -----
@@ -1833,392 +1472,259 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       widget <- tags$div(
         mod_set_pval_threshold_ui(ns("FDRcontrol_signifthreshold")),
         uiOutput(ns('showFDR_UI')),
-        br(),
+        tags$hr(),
         uiOutput(ns('FDR_showHideDT_UI')),
-        checkboxInput(ns('FDRcontrol_viewAdjPval'), 
-                      'View adjusted p-value', 
-                      value = rv.widgets$FDRcontrol_viewAdjPval)
-      )
+        uiOutput(ns('FDRcontrol_viewAdjPval_UI')))
       
       MagellanNTK::toggleWidget(widget, rv$steps.enabled["FDRcontrol"])
     })
     
-    output$FDR_showHideDT_UI <- renderUI({
-      widget <- actionButton(ns("SELECT_INPUT"), "Hide/Show table")
-      
-      MagellanNTK::toggleWidget(widget, rv$steps.enabled["FDRcontrol"])
-    })
-    
-    output$showFDR_UI <- renderUI({
-      req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
-      #req(rv.widgets$Scenario_choice == "Contrast")
-      req(Get_FDR())
-      txt <- "FDR = NA"
-      if (!is.infinite(Get_FDR())) {
-        txt <- paste0("FDR = ", round(100 * Get_FDR(), digits = 2), " %")
-      }
-      h3(txt)
-    })
-    
+    # set p-value (server)
     logpval <- Prostar2::mod_set_pval_threshold_server(id = "FDRcontrol_signifthreshold",
                                                        pval_init = reactive({10^(-rv.custom$FDRcontrol_thpval)}),
-                                                       #fdr = reactive({Get_FDR()}),
                                                        remoteReset = reactive({remoteReset()}),
                                                        is.enabled = reactive({rv$steps.enabled["FDRcontrol"]}))
+    
+    # Update FDR when p-value threshold changes
     observeEvent(logpval(), {
       req(logpval())
-      tmp <- gsub(",", ".", logpval(), fixed = TRUE)
       
-      rv.custom$FDRcontrol_thpval <- as.numeric(tmp)
+      rv.custom$FDRcontrol_thpval <- as.numeric(gsub(",", ".", logpval(), fixed = TRUE))
       
-      th <- Get_FDR() * Get_Nb_Significant()
+      txt <- fdr_warning_text(
+        Get_FDR(),
+        Get_Nb_Significant()
+      )
       
-      if (th < 1) {
-        warntxt <- paste0("With such a dataset size (",
-                          Get_Nb_Significant(), " selected discoveries), an FDR of ",
-                          round(100 * Get_FDR(), digits = 2),
-                          "% should be cautiously interpreted as strictly less than one
-        discovery (", round(th, digits = 2), ") is expected to be false"
+      if (!is.null(txt)) {
+        MagellanNTK::mod_errorModal_server(
+          "warn_FDR",
+          title = "Warning",
+          text = txt
         )
-        MagellanNTK::mod_errorModal_server('warn_FDR',
-                                           title = 'Warning',
-                                           text = warntxt)
       }
-    })
-    
-    BuildPairwiseComp_wb <- reactive({
-      DA_Style <- openxlsx::createStyle(fgFill = "#E97D5E")
-      hs1 <- openxlsx::createStyle(fgFill = "#DCE6F1",
-                                   halign = "CENTER",
-                                   textDecoration = "italic",
-                                   border = "Bottom")
-      
-      wb <- openxlsx::createWorkbook() # Create wb in R
-      openxlsx::addWorksheet(wb, sheetName = "DA result") # create sheet
-      openxlsx::writeData(wb,
-                          sheet = 1,
-                          as.character(rv.custom$comparison),
-                          colNames = TRUE,
-                          headerStyle = hs1
-      )
-      openxlsx::writeData(wb,
-                          sheet = 1,
-                          startRow = 3,
-                          Build_pval_table(),
-      )
-      
-      .txt <- paste0("isDifferential (",
-                     as.character(rv.custom$comparison),
-                     ")")
-      
-      ll.DA.row <- which(Build_pval_table()[, .txt] == 1)
-      ll.DA.col <- rep(which(colnames(Build_pval_table()) == .txt),
-                       length(ll.DA.row) )
-      
-      openxlsx::addStyle(wb,
-                         sheet = 1, 
-                         cols = ll.DA.col,
-                         rows = 3 + ll.DA.row, 
-                         style = DA_Style
-      )
-      
-      
-      wb
     })
 
-    Get_FDR <- reactive({
-      req(rv.custom$FDRcontrol_thpval)
-      req(Build_pval_table())
+    # Txt FDR
+    output$showFDR_UI <- renderUI({
+      req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
       
-      adj.pval <- Build_pval_table()$Adjusted_PValue
-      logpval <- Build_pval_table()$Log_PValue
-      .logfc <- Build_pval_table()$logFC
-      upitems_logpval <- which(logpval >= rv.custom$FDRcontrol_thpval)
-      upItems_logfcinf <- which(abs(.logfc) < rv.widgets$Hypothesistest_thlogFC)
-      upitems_logpval <- setdiff(upitems_logpval, upItems_logfcinf)
-      
-      if (length(adj.pval[upitems_logpval]) > 0){
-        fdr <- max(adj.pval[upitems_logpval], na.rm = TRUE)
-      } else {
-        fdr <- 1
+      fdr <- Get_FDR()
+      req(fdr)
+      txt <- "FDR = NA"
+      if (!is.infinite(fdr)) {
+        txt <- paste0("FDR = ", round(100 * fdr, digits = 2), " %")
       }
-      rv.custom$FDR <- as.numeric(fdr)
-      as.numeric(fdr)
+      div(
+        style = "margin: 15px 0px 15px 20px; font-size: 20px; font-weight: 900;",
+        txt
+      )
     })
     
-    Get_Nb_Significant <- reactive({
-      nb <- length(
-        which(
-          Build_pval_table()[paste0(
-            "isDifferential (",
-            as.character(rv.custom$comparison), ")"
-          )] == 1
+    # Widget - show DT
+    output$FDR_showHideDT_UI <- renderUI({
+      widget <- checkboxInput(
+        ns("FDRcontrol_showtable"),
+        "Show table",
+        value = FALSE
+      )
+      
+      MagellanNTK::toggleWidget(widget, rv$steps.enabled["FDRcontrol"])
+    })
+    
+    # Widget - view adjusted p-values
+    output$FDRcontrol_viewAdjPval_UI <- renderUI({
+      req(!is.null(rv.widgets$FDRcontrol_showtable))
+      
+      widget <- div(
+        style = "margin-left: 10px; margin-top: -20px;",
+        checkboxInput(ns("FDRcontrol_viewAdjPval"),
+                      span(
+                        style = "font-weight: 100 !important;",
+                        "View adjusted p-value"
+                      ),
+                      value = rv.widgets$FDRcontrol_viewAdjPval
         )
       )
-      nb
+      
+      MagellanNTK::toggleWidget(widget, rv$steps.enabled["FDRcontrol"] && rv.widgets$FDRcontrol_showtable)
     })
     
-    Build_pval_table <- reactive({
+    
+    #### _content -----
+    # Widget - Tooltip selection
+    output$FDRcontrol_tooltipInfo_UI <- renderUI({
+      req(rv$dataIn)
+      req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
+      
+      widget <- tagList(
+        selectInput(ns("FDRcontrol_tooltipInfo"),
+                    label = "Tooltip",
+                    choices = rv.custom$rowdatacolname,
+                    selected = rv.widgets$FDRcontrol_tooltipInfo,
+                    multiple = TRUE,
+                    selectize = FALSE,
+                    width = "300px", 
+                    size = 5),
+        actionButton(ns("Pairwisecomparison_validTooltipInfo"),  "Validate tooltip choice", 
+                     class = "btn-info")
+      )
+      
+      MagellanNTK::toggleWidget(widget, rv$steps.enabled["FDRcontrol"])
+    })
+    
+    observeEvent(input$Pairwisecomparison_validTooltipInfo, {
+      rv.custom$FDRcontrol_tooltipInfo <- rv.widgets$FDRcontrol_tooltipInfo
+    })
+    
+    # Txt info selected proteins
+    output$FDR_nbSelectedItems_ui <- renderUI({
+      req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
+      req(rv.custom$thpval)
+      req(rv$dataIn)
+      req(Pval_table())
+      
+      if (rv.widgets$Scenario_choice == "Contrast"){
+        datatmp <- rv.custom$push_pval_data
+        pushed <- rv.custom$resAnaDiff$pushed
+      } else {
+        datatmp <- rv$dataIn[[length(rv$dataIn)]]
+        pushed <- 0
+      }
+      
+      box_selected_items(data = datatmp,
+                         pval_table = Pval_table(),
+                         thpval = rv.custom$FDRcontrol_thpval,
+                         thlogfc = rv.widgets$Hypothesistest_thlogFC,
+                         pushed = pushed)
+    })
+    
+    # Button download DT
+    output$FDRcontrol_download_SelectedItems_UI <- downloadHandler(
+      
+      filename = function() {paste0("anaDiff_", rv.custom$comparison, ".xlsx")},
+      content = function(fname) {
+        wb <- build_pairwise_comparison_workbook(
+          pval_table = Pval_table(),
+          comparison = rv.custom$comparison
+        )
+        openxlsx::saveWorkbook(wb, file = fname, overwrite = TRUE)
+      }
+    )
+    
+    # Table DT
+    output$FDR_selectedItems_UI <- DT::renderDT({
+      req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
+      req(rv.widgets$FDRcontrol_showtable)
+      
+      makeDTselectedProt(
+        pval_table = Pval_table(),
+        view_adj = rv.widgets$FDRcontrol_viewAdjPval,
+        comparison = rv.custom$comparison
+      )
+    })
+    
+    # Compute FDR
+    Get_FDR <- reactive({
+      req(rv.custom$FDRcontrol_thpval)
+      req(rv.widgets$Hypothesistest_thlogFC)
+      req(Pval_table())
+      
+      compute_fdr(
+        pval_table = Pval_table(),
+        thpval = rv.custom$FDRcontrol_thpval,
+        thlogfc = rv.widgets$Hypothesistest_thlogFC
+      )
+    })
+    
+    # Get number of significant proteins
+    Get_Nb_Significant <- reactive({
+      count_significant(
+        Pval_table(),
+        rv.custom$comparison
+      )
+    })
+    
+    # Create DT
+    Pval_table <- reactive({
       req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
       req(rv$steps.status["Save"] != MagellanNTK::stepStatus$VALIDATED)
       req(rv.widgets$Hypothesistest_thlogFC)
       req(rv.custom$FDRcontrol_thpval)
       req(rv$dataIn)
-      req(GetCalibrationMethod())
+      req(rv.custom$GetCalibrationMethod)
       
-      #rv.widgets$Pairwisecomparison_Comparison
-      .logfc <- unlist(rv.custom$res_pval_FC$logFC)
-      .pval <- unlist(rv.custom$res_pval_FC$P_Value)
-      .digits <- 3
-      
-      if (rv.widgets$Scenario_choice == "Contrast" & rv.widgets$Hypothesistest_contrastchoice == "Stacked"){
-        pval_table <- data.frame(
-          id = rep(rownames(SummarizedExperiment::assay(rv$dataIn[[length(rv$dataIn)]])), ncol(rv.custom$res_pval_FC_complete$P_Value)),
-          logFC = round(.logfc, digits = .digits),
-          P_Value = .pval,
-          Log_PValue = -log10(.pval),
-          Adjusted_PValue = rep(NA, length(.logfc)),
-          isDifferential = rep(0, length(.logfc)),
-          Contrast = rv.custom$contrast_list)
-      }else{
-        pval_table <- data.frame(
-          id = rownames(SummarizedExperiment::assay(rv$dataIn[[length(rv$dataIn)]])),
-          logFC = round(.logfc, digits = .digits),
-          P_Value = .pval,
-          Log_PValue = -log10(.pval),
-          Adjusted_PValue = rep(NA, length(.logfc)),
-          isDifferential = rep(0, length(.logfc)))
-      }
-      
-      # Determine significant Peptides
-      if (rv.widgets$Scenario_choice == "Contrast"){ 
-        signifItems <- intersect(which(pval_table$Log_PValue >= rv.custom$FDRcontrol_thpval),
-                                 which(abs(pval_table$logFC) >= rv.widgets$Hypothesistest_thlogFC))
-        pval_table[signifItems,'isDifferential'] <- 1
-        
-        upItems_pval <- which(-log10(.pval) >= rv.custom$FDRcontrol_thpval)
-        #push to 1 proteins with logFC under threshold
-        pval_pushfc <- .pval
-        upItems_logfcinf <- which(abs(.logfc) < rv.widgets$Hypothesistest_thlogFC)
-        upItems_pushepval <- which(.pval > 1)
-        upItems_logfcinf <- setdiff(upItems_logfcinf, upItems_pushepval)
-        if (length(upItems_logfcinf) != 0){
-          pval_pushfc[upItems_logfcinf] <- 1
-        }  
-        if (length(upItems_pushepval) != 0){
-          pval_pushfc <- pval_pushfc[-upItems_pushepval]
-        }
-        rv.custom$adjusted_pvalues <- DaparToolshed::diffAnaComputeAdjustedPValues(
-          pval_pushfc,
-          GetCalibrationMethod())
-        if (length(upItems_pushepval) != 0){
-          pval_table[-upItems_pushepval, 'Adjusted_PValue'] <- rv.custom$adjusted_pvalues
-        } else {
-          pval_table[, 'Adjusted_PValue'] <- rv.custom$adjusted_pvalues
-        }
-        
-      }else{
-        signifItems <- which(pval_table$Log_PValue >= rv.custom$FDRcontrol_thpval)
-        pval_table[signifItems,'isDifferential'] <- 1
-        
-        upItems_pval <- which(-log10(.pval) >= rv.custom$FDRcontrol_thpval)
-        
-        rv.custom$adjusted_pvalues <- DaparToolshed::diffAnaComputeAdjustedPValues(
-          .pval,
-          GetCalibrationMethod())
-        pval_table[, 'Adjusted_PValue'] <- rv.custom$adjusted_pvalues
-        }
-
-      # Set only significant values
-      pval_table$logFC <- signif(pval_table$logFC, digits = 4)
-      pval_table$P_Value <- signif(pval_table$P_Value, digits = 4)
-      pval_table$Adjusted_PValue <- signif(pval_table$Adjusted_PValue, digits = 4)
-      pval_table$Log_PValue <- signif(pval_table$Log_PValue, digits = 4)
-      
-      if (rv.widgets$Scenario_choice == "Contrast" & rv.widgets$Hypothesistest_contrastchoice == "Stacked"){
-        tmp <- as.data.frame(
-          rep(SummarizedExperiment::rowData(rv$dataIn[[length(rv$dataIn)]])[, rv.custom$FDRcontrol_Pairwisecomparison_tooltipInfo], 
-              ncol(rv.custom$res_pval_FC_complete$P_Value))
-        )
-      }else{
-        tmp <- as.data.frame(
-          SummarizedExperiment::rowData(rv$dataIn[[length(rv$dataIn)]])[, rv.custom$FDRcontrol_Pairwisecomparison_tooltipInfo])
-      }
-      
-      names(tmp) <- rv.custom$FDRcontrol_Pairwisecomparison_tooltipInfo
-      pval_table <- cbind(pval_table, tmp)
-      colnames(pval_table)[2:6] <- paste0(colnames(pval_table)[2:6], " (", as.character(rv.custom$comparison), ")")
-      
-      pval_table
-    })
-    
-    
-    #### _content -----
-    output$FDR_nbSelectedItems_ui <- renderUI({
-      req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
-      
-      if (rv.widgets$Scenario_choice == "Contrast"){
-        datatmp <- rv.custom$push_pval_data
-      } else {
-        datatmp <- rv$dataIn[[length(rv$dataIn)]]
-      }
-      
-      # p <- Build_pval_table()
-      # upItemsPVal <- NULL
-      # upItemsLogFC <- NULL
-      # 
-      # upItemsLogFC <- which(abs(p$logFC) >= as.numeric(rv.widgets$Hypothesistest_thlogFC))
-      # upItemsPVal <- which(-log10(p$P_Value) >= as.numeric(rv.custom$FDRcontrol_thpval))
-      
-      rv.custom$nbTotalAnaDiff <- nrow(SummarizedExperiment::assay(datatmp))
-      rv.custom$nbSelectedAnaDiff <- NULL
-      # t <- NULL
-      
-      # if (rv.widgets$Scenario_choice == "Contrast"){
-      #   if (!is.null(rv.custom$FDRcontrol_thpval) && !is.null(rv.widgets$Hypothesistest_thlogFC)) {
-      #     t <- intersect(upItemsPVal, upItemsLogFC)
-      #   } else if (!is.null(rv.custom$FDRcontrol_thpval) && is.null(rv.widgets$Hypothesistest_thlogFC)) {
-      #     t <- upItemsPVal
-      #   } else if (is.null(rv.custom$FDRcontrol_thpval) && !is.null(rv.widgets$Hypothesistest_thlogFC)) {
-      #     t <- upItemsLogFC
-      #   }
-      #   rv.custom$nbSelectedAnaDiff <- length(t)
-      # }else{
-      #   isdiff <- p[, grep("isDifferential", names(p))]
-      #   rv.custom$nbSelectedAnaDiff <- length(isdiff[isdiff == 1])
-      # }
-      
-      rv.custom$nbSelectedAnaDiff <- Get_Nb_Significant()
-      
-      ##
-      ## Condition: A = C + D
-      ##
-      A <- rv.custom$nbTotalAnaDiff
-      B <- A - length(which(rv.custom$res_pval_FC$P_Value > 1))
-      C <- rv.custom$nbSelectedAnaDiff
-      D <- (A - C)
-      
-      tagList(
-        div(class = "bloc_page",
-            p(paste0("Total number of ", 
-                     DaparToolshed::typeDataset(datatmp), "(s) = ", A)),
-            tags$em(p(style = "padding:0 0 0 20px;", 
-                      paste0("Total remaining after push p-values = ", B))),
-            p(paste0("Number of selected ", DaparToolshed::typeDataset(datatmp), "(s) = ", C)),
-            p(paste0("Number of non selected ", DaparToolshed::typeDataset(datatmp), "(s) = ", D))
-        ),
-        tags$style(HTML(".bloc_page {
-                          max-width: 400px;
-                          background: #ffffff;
-                          border: 1px solid #dddddd;
-                          border-radius: 6px;
-                          padding: 18px;
-                          box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-                          }"))
+      build_pval_table_pept(
+        data = rv$dataIn[[length(rv$dataIn)]],
+        pvalfc = rv.custom$res_pval_FC,
+        pvalfcComp = rv.custom$res_pval_FC_complete,
+        scenario = rv.widgets$Scenario_choice,
+        contrasttype = rv.widgets$Hypothesistest_contrastchoice,
+        contrastList = rv.custom$contrast_list,
+        comparison = rv.custom$comparison,
+        thlogfc = rv.widgets$Hypothesistest_thlogFC,
+        thpval = rv.custom$FDRcontrol_thpval,
+        calibration_method = rv.custom$GetCalibrationMethod,
+        tooltip_info = rv.custom$FDRcontrol_tooltipInfo
       )
     })
-    
-    output$FDRcontrol_download_SelectedItems_UI <- downloadHandler(
-      
-      filename = function() {paste0("anaDiff_", rv.custom$comparison, ".xlsx")},
-      content = function(fname) {
-        wb <- BuildPairwiseComp_wb()
-        openxlsx::saveWorkbook(wb, file = fname, overwrite = TRUE)
-      }
-    )
-    
-    observeEvent(input$SELECT_INPUT, {
-      if (input$SELECT_INPUT %% 2 == 1) 
-        updateTabsetPanel(session, "hidden_tabs", 
-                          selected = paste0("panel1"))
-      else updateTabsetPanel(session, "hidden_tabs", 
-                             selected = paste0("panelNULL")
-      )
-    })
-    
-    output$FDR_selectedItems_UI <- DT::renderDT({
-      req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
-      df <- Build_pval_table()
-      
-      if (rv.widgets$FDRcontrol_viewAdjPval){
-        df <- df[order(df$Adjusted_PValue, decreasing=FALSE), ]
-        .coldefs <- list(list(width = "200px", targets = "_all"))
-      } else {
-        name <- paste0(c('Log_PValue (', 'Adjusted_PValue ('),
-                       as.character(rv.custom$comparison), ")")
-        .coldefs <- list(
-          list(width = "200px", targets = "_all"),
-          list(targets = (match(name, colnames(df)) - 1), visible = FALSE))
-      }
-      
-      DT::datatable(df,
-                    escape = FALSE,
-                    rownames = FALSE,
-                    selection = 'none',
-                    options = list(initComplete = MagellanNTK::initComplete(),
-                                   dom = "frtip",
-                                   pageLength = 100,
-                                   scrollY = 500,
-                                   scroller = TRUE,
-                                   server = FALSE,
-                                   columnDefs = .coldefs,
-                                   ordering = !rv.widgets$FDRcontrol_viewAdjPval
-                    )
-      ) |>
-        DT::formatStyle(
-          paste0("isDifferential (",
-                 as.character(rv.custom$comparison), ")"),
-          target = "row",
-          backgroundColor = DT::styleEqual(c(0, 1), c("white", "#E97D5E"))
-        )
-    })
-    
     
     ### btnEvent -----
     observeEvent(req(btnEvents()), ignoreInit = TRUE, ignoreNULL = TRUE, {
       req(grepl('FDRcontrol', btnEvents()))
+      req(rv$dataIn)
       
       if (is.null(rv$dataIn)) {
         shinyjs::info(btnVentsMasg)
         
       } else {
-        rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'FDRcontrol', 'FDR_Threshold', rv.custom$FDRcontrol_thpval)
-        
-        new.dataset <- rv$dataIn[[length(rv$dataIn)]]
-        rv$dataIn <- QFeatures::addAssay(rv$dataIn, new.dataset, 'DifferentialAnalysis')
-        
-        if (rv.widgets$Scenario_choice == "Contrast"){
-          if (rv.widgets$Hypothesistest_contrastchoice == "Stacked"){
-            pvaltable <- Build_pval_table()
-            id <- pvaltable$id
-            names(id) <- rownames(pvaltable)
-            listpvaltable <- split(pvaltable,pvaltable$Contrast)
-            listpvaltable <- lapply(names(listpvaltable), function(contrastname) {
-              tmp <- listpvaltable[[contrastname]]
-              colnames(tmp) <- gsub("stacked", contrastname, colnames(tmp))
-              tmp$Contrast <- NULL
-              tmp$id <- NULL
-              tmp
-            })
-            pvaltable <- do.call(cbind, listpvaltable)
-            pvaltable <- cbind(id[seq_len(nrow(pvaltable))], pvaltable)
+        shiny::withProgress(message = paste0("Performing fine tuning", id), {
+          shiny::incProgress(0.5)
+                    
+          if (rv.widgets$Scenario_choice == "Contrast"){
+            if (rv.widgets$Hypothesistest_contrastchoice == "Stacked"){
+              pvaltable <- Pval_table()
+              id <- pvaltable$id
+              names(id) <- rownames(pvaltable)
+              listpvaltable <- split(pvaltable,pvaltable$Contrast)
+              listpvaltable <- lapply(names(listpvaltable), function(contrastname) {
+                tmp <- listpvaltable[[contrastname]]
+                colnames(tmp) <- gsub("stacked", contrastname, colnames(tmp))
+                tmp$Contrast <- NULL
+                tmp$id <- NULL
+                tmp
+              })
+              pvaltable <- do.call(cbind, listpvaltable)
+              pvaltable <- cbind(id[seq_len(nrow(pvaltable))], pvaltable)
+              
+              DaparToolshed::DifferentialAnalysis(rv$dataIn[[length(rv$dataIn)]]) <- pvaltable
+              
+            } else if (rv.widgets$Hypothesistest_contrastchoice %in% c("Unique_OvO", "Unique_OvA")){
+              DaparToolshed::DifferentialAnalysis(rv$dataIn[[length(rv$dataIn)]]) <- Pval_table()
+            }
+            rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'FDRcontrol', 'FDR_Threshold', rv.custom$FDRcontrol_thpval)
             
-            DaparToolshed::DifferentialAnalysis(rv$dataIn[[length(rv$dataIn)]]) <- pvaltable
+          } else if (rv.widgets$Scenario_choice == "Cluster"){
+            res <- FDRPeptCluster(data = rv$dataIn,
+                                  history = rv.custom$history,
+                                  pvalTable = Pval_table(),
+                                  cluster = rv.custom$res_clusters,
+                                  thpval = rv.custom$FDRcontrol_thpval)
             
-          } else if (rv.widgets$Hypothesistest_contrastchoice %in% c("Unique_OvO", "Unique_OvA")){
-            DaparToolshed::DifferentialAnalysis(rv$dataIn[[length(rv$dataIn)]]) <- Build_pval_table()
+          } else if (rv.widgets$Scenario_choice == "Aggregation"){
+            pval_table <- Pval_table()
+            DaparToolshed::DifferentialAnalysis(rv$dataIn[[length(rv$dataIn)]]) <- cbind(pval_table, rv.custom$res_pval_FC_complete$logFC, rv.custom$res_pval_FC_complete$P_Value)
+            
+            rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'FDRcontrol', 'FDR_Threshold', rv.custom$FDRcontrol_thpval)
           }
-        } else if (rv.widgets$Scenario_choice == "Cluster"){
-          DaparToolshed::DifferentialAnalysis(rv$dataIn[[length(rv$dataIn)]]) <- Build_pval_table()
-          SummarizedExperiment::rowData(rv$dataIn[[length(rv$dataIn)]])$Clusters <- rv.custom$res_clusters
-        } else if (rv.widgets$Scenario_choice == "Aggregation"){
-          pval_table <- Build_pval_table()
-          DaparToolshed::DifferentialAnalysis(rv$dataIn[[length(rv$dataIn)]]) <- cbind(pval_table, rv.custom$res_pval_FC_complete$logFC, rv.custom$res_pval_FC_complete$P_Value)
-        }
-        
-        dataOut$trigger <- MagellanNTK::Timestamp()
-        dataOut$value <- NULL
-        rv$steps.status["FDRcontrol"] <- MagellanNTK::stepStatus$VALIDATED
+          
+          rv$dataIn <- res$data
+          rv.custom$history <- res$history
+          
+          dataOut$trigger <- MagellanNTK::Timestamp()
+          dataOut$value <- NULL
+          rv$steps.status["FDRcontrol"] <- MagellanNTK::stepStatus$VALIDATED
+        })
       }
     })
     
@@ -2232,28 +1738,39 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
         ns = NS(id),
         sidebar = tagList(),
         content = tagList(
-          uiOutput(ns('dl_ui'))
+          uiOutput(ns("save_txt")),
+          uiOutput(ns("dl_ui"))
         )
       )
     })
     
-    output$dl_UI <- renderUI({
-      req(rv$steps.status['Save'] == MagellanNTK::stepStatus$VALIDATED)
-      req(config@mode == 'process')
+    #### _content -----
+    # Save text (before saving)
+    output$save_txt <- renderUI({
+      req(rv$steps.status["Save"] != MagellanNTK::stepStatus$VALIDATED)
+      req(config@mode == "process")
       
-      Prostar2::download_dataset_ui(ns(paste0(id, '_createQuickLink')))
+      save_txt_ui()
     })
     
+    # Download (ui) (after saving)
+    output$dl_ui <- renderUI({
+      req(rv$steps.status["Save"] == MagellanNTK::stepStatus$VALIDATED)
+      req(config@mode == "process")
+      
+      Prostar2::download_dataset_ui(ns(paste0(id, "_createQuickLink")))
+    })
+    
+    ### btnEvent -----
     observeEvent(req(btnEvents()), ignoreInit = TRUE, ignoreNULL = TRUE, {
       req(grepl('Save', btnEvents()))
-      # Do some stuff
       
       if (isTRUE(all.equal(SummarizedExperiment::assays(rv$dataIn), SummarizedExperiment::assays(dataIn()))))
         shinyjs::info(btnVentsMasg)
       else {
         shiny::withProgress(message = paste0("Saving process", id), {
           shiny::incProgress(0.5)
-          
+          # Do some stuff
           rv$dataIn <- prepareQFsave(
             data = rv$dataIn,
             history = rv.custom$history,

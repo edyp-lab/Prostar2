@@ -24,7 +24,7 @@ build_pval_table(
 
 \item{calibration_method}{A \code{character(1)}, the calibration method}
 
-\item{tooltip_info}{A \code{charcter()}, all selected tooltips}
+\item{tooltip_info}{A \code{character()}, all selected tooltips}
 }
 \value{
 A \code{data.frame} containing the p-values and important informations

@@ -356,7 +356,9 @@ hypothesisTestPeptContrast <- function(data,
   method <- match.arg(method)
   ttest_type <- match.arg(ttest_type)
   contrastchoice <- match.arg(contrastchoice)
-  
+  if (is.null(history)){
+    history <- MagellanNTK::InitializeHistory()
+  }
   
   se <- data[[length(data)]]
   conditions <- DaparToolshed::design_qf(data)$Condition
@@ -380,6 +382,9 @@ hypothesisTestPeptContrast <- function(data,
     
     # AllPairwiseComp #w/ tt
     # Voir pour le swap
+    
+    DaparToolshed::HypothesisTest(data[[length(data)]]) <- AllPairwiseComp
+    
     ##### 
     # !! C'est pas ok ici faudra voir en fonction de ce qu'on prend pour les stacked genre tous ou juste OvO/OvA
     AllPairwiseComp_stacked$logFC <- data.frame(cond1_vs_cond2_logFC = unlist(AllPairwiseComp$logFC, use.names = FALSE))
@@ -428,6 +433,8 @@ hypothesisTestPeptContrast <- function(data,
       new_pval_name <- sub("^(.+)_vs_(.+)_pval$", "\\2_vs_\\1_pval", old_pval_name)
       names(AllPairwiseComp$P_Value)[i] <- new_pval_name
     }
+    
+    DaparToolshed::HypothesisTest(data[[length(data)]]) <- AllPairwiseComp
     
     # Select contrast
     stopifnot(!is.null(uniquechoice), length(uniquechoice) == 1)
@@ -483,7 +490,7 @@ hypothesisTestPeptContrast <- function(data,
   }
   
   return(list(history = history,
-              AllPairwiseComp = AllPairwiseComp,
+              data = data,
               AllPairwiseComp_stacked = AllPairwiseComp_stacked,
               res_pval_tmp = res_pval$P_Value,
               rowdatacolname = rowdatacolname,
@@ -525,6 +532,9 @@ hypothesisTestPeptCluster <- function(data,
   }
   method <- match.arg(method)
   ttest_type <- match.arg(ttest_type)
+  if (is.null(history)){
+    history <- MagellanNTK::InitializeHistory()
+  }
   
   hist_args <- list("Method" = method)
   if (method == "ttests") {
@@ -532,7 +542,12 @@ hypothesisTestPeptCluster <- function(data,
   }
   
   AllPairwiseComp <- makeTest(data = data, method = method, design = "anova1way", ttest_type = ttest_type, testANOVA = "Omnibus")
+  AllPairwiseComp <- as.data.frame(AllPairwiseComp)
+  colnames(AllPairwiseComp) <- c("omnibus_cluster_logFC", "omnibus_cluster_pval")
+  DaparToolshed::HypothesisTest(data[[length(data)]]) <- AllPairwiseComp
   clusters <- rep("-", nrow(data[[length(data)]]))
+  comparison <- "omnibus_cluster"
+  rowdatacolname <- plainRowDataCols(data[[length(data)]])
   
   for (nm in names(hist_args)) {
     history <- Prostar2::Add2History(
@@ -542,7 +557,9 @@ hypothesisTestPeptCluster <- function(data,
   }
   
   return(list(history = history,
-              AllPairwiseComp = AllPairwiseComp,
+              data = data,
+              comparison = comparison,
+              rowdatacolname = rowdatacolname,
               clusters = clusters))
 }
 
@@ -558,6 +575,7 @@ hypothesisTestPeptCluster <- function(data,
 #' or `Limma`
 #' @param ttest_type A `character(1)`, the type of t-test. Must choose between : 
 #' `"Student"` and `"Welch"`
+#' @param design A `character(1)`, either `"OnevsOne"` or `"OnevsAll"`
 #'
 #' @return A list containing the history and necessary values
 #'
@@ -569,19 +587,31 @@ hypothesisTestPeptCluster <- function(data,
 hypothesisTestPeptAggregation <- function(data,
                                           history,
                                           method = c("Limma", "ttests", "ANOVA"),
-                                          ttest_type = c("Student", "Welch")) {
+                                          ttest_type = c("Student", "Welch"),
+                                          design = c("OnevsOne", "OnevsAll")) {
   if (!inherits(data, "QFeatures")) {
     stop("'data' must be of class QFeatures")
   }
   method <- match.arg(method)
   ttest_type <- match.arg(ttest_type)
+  design <- match.arg(design)
+  if (is.null(history)){
+    history <- MagellanNTK::InitializeHistory()
+  }
   
   hist_args <- list("Method" = method)
   if (method == "ttests") {
     hist_args["t-test options"] <- ttest_type
   }
   
-  AllPairwiseComp <- makeTest(data = data, method = method, design = "OnevsOne", ttest_type = ttest_type, testANOVA = "TukeyNoMTC")
+  AllPairwiseComp <- makeTest(data = data, method = method, design = design, ttest_type = ttest_type, testANOVA = "TukeyNoMTC")
+  df <- cbind(
+    AllPairwiseComp$logFC,
+    AllPairwiseComp$P_Value
+  )
+  DaparToolshed::HypothesisTest(data[[length(data)]]) <- df
+  comparison <- "aggregated"
+  rowdatacolname <- plainRowDataCols(data[[length(data)]])
   
   for (nm in names(hist_args)) {
     history <- Prostar2::Add2History(
@@ -591,5 +621,936 @@ hypothesisTestPeptAggregation <- function(data,
   }
   
   return(list(history = history,
+              data = data,
+              rowdatacolname = rowdatacolname,
+              comparison = comparison,
               AllPairwiseComp = AllPairwiseComp))
 }
+
+
+#' @title Protein profile for clustering
+#'
+#' @description Create protein profile for clustering
+#'
+#' @param data A `QFeatures`
+#' @param profile A `character(1)`, the chosen method. Either `Mean` or `Median`
+#' @param conds A `vector`, the conditions of the columns
+#' 
+#' @return A list containing the history and necessary values
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+protProfile <- function(data, 
+                        profile = c("Mean", "Median"), 
+                        conds){
+  if (!inherits(data, "QFeatures")) {
+    stop("'data' must be of class QFeatures")
+  }
+  profile <- match.arg(profile)
+  
+  profile <- switch(profile,
+                    Mean = {
+                      sapply(unique(conds), function(c) {
+                        rowMeans(SummarizedExperiment::assay(data[[length(data)]])[, conds == c, drop = FALSE], na.rm = TRUE)})},
+                    Median = {
+                      sapply(unique(conds), function(c) {
+                        matrixStats::rowMedians(SummarizedExperiment::assay(data[[length(data)]])[, conds == c, drop = FALSE], na.rm = TRUE)})})
+  return(profile)
+}
+
+
+#' @title Plot cluster fine tuning
+#'
+#' @description Plot cluster in fine tuning sub-step
+#'
+#' @param data A `QFeatures`
+#' @param profile A `character(1)`, the chosen method. Either `Mean` or `Median`
+#' @param conds A `vector`, the conditions of the columns
+#' @param clustersAll A `vector`, the cluster associated to each protein
+#'
+#' @return A plot
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+clusterFinetuningPlot <- function(data,
+                                  profile,
+                                  conds,
+                                  clustersAll){
+  prot_prof <- protProfile(data = data, 
+                           profile = profile, 
+                           conds = conds)
+  
+  datapca <- prot_prof
+  pca <- prcomp(datapca,  scale = TRUE)
+  scores <- pca$x[, seq_len(2)]
+  
+  clusterspca <- as.factor(clustersAll)
+  cols <- as.numeric(clusterspca)
+  
+  plot(scores, col = cols, pch = 19,
+       xlab = "PC1", ylab = "PC2", main = "Clusters"
+  )
+  legend("topright", legend = levels(clusterspca),
+         col = seq_along(levels(clusterspca)), pch = 19
+  )
+}
+
+
+#' @title Plot aggregation fine tuning
+#'
+#' @description Plot aggregation in fine tuning sub-step
+#'
+#' @param pval A `data.frame` of all p-values
+#' @param method A `character(1)`, the chosen method. Either `MinPval` or 
+#' `MaxPval`
+#'
+#' @return A plot
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+aggFinetuningPlot <- function(pval,
+                              method = c("MinPval", "MaxPval")) {
+  method <- match.arg(method)
+  
+  pval <- as.matrix(pval)
+  nb_contr <- ncol(pval)
+  min_pvals <- apply(pval, 1, min, na.rm = TRUE)
+  max_pvals <- apply(pval, 1, max, na.rm = TRUE)
+  
+  pval_agg <- switch(method,
+                     MinPval = 1 - (1 - min_pvals)^nb_contr,
+                     MaxPval = max_pvals^nb_contr)
+  
+  ord <- order(pval_agg)
+  y   <- pval_agg[ord]
+  lo  <- min_pvals[ord]
+  hi  <- max_pvals[ord]
+  x   <- seq_along(y)
+  
+  plot(x, y,
+       ylim = range(lo, hi, y, na.rm = TRUE, finite = TRUE),
+       pch = 16,
+       xaxt = "n",
+       xlab = "",
+       ylab = "p-value",
+       main = "Ordered aggregated p-value with interval")
+  
+  cap <- 0.2
+  segments(x, lo, x, hi, col = "blue")
+  segments(x - cap, lo, x + cap, lo, col = "blue")
+  segments(x - cap, hi, x + cap, hi, col = "blue")
+}
+
+
+#' @title PipelinePeptide fine tuning sub-step Cluster
+#'
+#' @description Do what has to be done at the end of the fine tuning 
+#' sub-step of the PipelinePeptide for the Cluster scenario
+#'
+#' @param data A `QFeatures`
+#' @param history The history
+#' @param method A `character(1)`, the chosen method. Either `affinityProp`, 
+#' `affinityPropReduced` or `kmeans`
+#' @param nbclust A `numeric(1)`, the number of clusters
+#' @param profile A `character(1)`, the chosen method. Either `Mean` or `Median`
+#' 
+#' @return A list containing the history and necessary values
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+fineTuningPeptCluster <- function(data,
+                                  history,
+                                  method = c("affinityProp", "affinityPropReduced", "kmeans"),
+                                  nbclust,
+                                  profile = c("Mean", "Median")) {
+  if (!inherits(data, "QFeatures")) {
+    stop("'data' must be of class QFeatures")
+  }
+  method <- match.arg(method)
+  profile <- match.arg(profile)
+  if (is.null(history)){
+    history <- MagellanNTK::InitializeHistory()
+  }
+  
+  conds <- DaparToolshed::design_qf(data)$Condition
+  prot_prof <- protProfile(data, profile, conds)
+  
+  if (length(unique(conds)) == 2) {
+    means <- rowMeans(prot_prof) 
+    centered_means <- prot_prof - means 
+    if (nbclust == 1){
+      res_clusters <- as.integer(rep_len(1, nrow(prot_prof)))
+    }else{
+      difference <- prot_prof[, 1] - prot_prof[, 2]
+      res_clusters <- as.integer(ifelse(difference > 0, 1, 2))
+    }
+    
+  } else if (length(unique(conds)) > 2) {
+    centered_means <- prot_prof
+    for (i in seq_len(nrow(centered_means))) {
+      centered_means[i, ] <- (centered_means[i, ] - mean(centered_means[i, ], na.rm = TRUE))/sd(centered_means[i, 
+      ], na.rm = TRUE)
+    }
+    
+    res_clusters <- switch(method,
+                           affinityProp = {model <- apcluster::apcluster(apcluster::negDistMat(r = 2), 
+                                                                         centered_means)
+                           clust_num <- 0
+                           cluster <- rep(0, nrow(centered_means))
+                           for (clust in model@clusters){
+                             clust_num <- clust_num + 1
+                             cluster[clust] <- clust_num
+                           }
+                           cluster
+                           },
+                           affinityPropReduced = {model <- apcluster::apcluster(apcluster::negDistMat(r = 2), 
+                                                                                centered_means, q = 0)
+                           clust_num <- 0
+                           cluster <- rep(0, nrow(centered_means))
+                           for (clust in model@clusters){
+                             clust_num <- clust_num + 1
+                             cluster[clust] <- clust_num
+                           }
+                           cluster
+                           },
+                           kmeans = {
+                             if (is.null(nbclust)) {
+                               gap_cluster <- cluster::clusGap(as.matrix(centered_means), 
+                                                               FUNcluster = stats::kmeans, 
+                                                               nstart = 20, 
+                                                               K.max = 10, 
+                                                               d.power = 2, 
+                                                               B = 500)
+                               best_k <- cluster::maxSE(gap_cluster$Tab[, "gap"],
+                                                        gap_cluster$Tab[, "SE.sim"],
+                                                        method = "Tibs2001SEmax"
+                               )
+                               cluster <- stats::kmeans(centered_means,
+                                                        centers = best_k,
+                                                        nstart = 25)
+                               cluster$cluster
+                             } else if (nbclust > 1) {
+                               best_k <- nbclust
+                               cluster <- stats::kmeans(centered_means,
+                                                        centers = best_k, 
+                                                        nstart = 25)
+                               cluster$cluster
+                             } else { # corresponds to the case k = 1 so no need for clustering
+                               as.integer(rep_len(1, nrow(centered_means)))
+                             }
+                           })
+  }
+  nbclust <- length(unique(res_clusters))
+  
+  history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Finetuning', 'Clustering_Method', method)
+  history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Finetuning', 'Number_of_Clusters', nbclust)
+  history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Finetuning', 'Protein_Profile_Method', profile)
+  
+  
+  return(list(history = history,
+              centered_means = centered_means,
+              res_clusters = res_clusters))
+}
+
+
+#' @title PipelinePeptide fine tuning sub-step Aggregation
+#'
+#' @description Do what has to be done at the end of the fine tuning 
+#' sub-step of the PipelinePeptide for the Aggregation scenario
+#'
+#' @param data A `QFeatures`
+#' @param history The history
+#' @param method A `character(1)`, the chosen method. Either `MinPval` or 
+#' `MaxPval`
+#' 
+#' @return A list containing the history and necessary values
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+fineTuningPeptAgg <- function(data,
+                              history,
+                              method = c("MinPval", "MaxPval")) {
+  if (!inherits(data, "QFeatures")) {
+    stop("'data' must be of class QFeatures")
+  }
+  method <- match.arg(method)
+  if (is.null(history)){
+    history <- MagellanNTK::InitializeHistory()
+  }
+  
+  
+  
+  return(list(history = history))
+}
+
+
+#' @title PipelinePeptide p-value calibration sub-step
+#'
+#' @description Do what has to be done at the end of the p-value calibration 
+#' sub-step of the PipelinePeptide
+#'
+#' @param history The history
+#' @param calibmet A `character(1)`, the calibration method
+#' @param pi0 A `numeric(1)`, the pi0
+#' @param h1concent The h1 concentration
+#' @param unifunder The Uniformity underestimation
+#' 
+#' @return A `list` containing the history
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+pvalCalibrationPept <- function(history,
+                                calibmet,
+                                pi0,
+                                h1concent,
+                                unifunder){
+  if (is.null(history)){
+    history <- MagellanNTK::InitializeHistory()
+  }
+  
+  if (calibmet == 1) {
+    history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Pvaluecalibration', 'Calibration method', "Benjamini-Hochberg")
+  } else if (is.numeric(calibmet)) {
+    history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Pvaluecalibration', 'Calibration method', "numeric value")
+  } else {
+    history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Pvaluecalibration', 'Calibration method', calibmet)
+  }
+  
+  if (!is.null(pi0)) {
+    history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Pvaluecalibration', 'pi0', pi0)
+    history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Pvaluecalibration', 'Non-DA protein proportion', round(100 * pi0, digits = 2))
+  }
+  if (!is.null(unifunder)) {
+    history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Pvaluecalibration', 'Uniformity underestimation', unifunder)
+  }
+  if (!is.null(h1concent)) {
+    history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Pvaluecalibration', 'DA protein concentration', round(100 * h1concent, digits = 2))
+  }
+  
+  return(list(history = history))
+}
+
+
+#' @title Build p-value table
+#'
+#' @description Build the table containing the p-values and important 
+#' informations for PipelinePeptide
+#'
+#' @param data A `SummarizedExperiment`
+#' @param pvalfc A `list(2)` with `logFC` and `P_Value`
+#' @param pvalfcComp A `list()` with `logFC` and `P_Value` for all contrast 
+#' if `scenario = "Contrast"` and `contrasttype = "Stacked"` 
+#' @param scenario A `character(1)`, the selected scenario
+#' @param contrasttype A `character(1)`, the type of contrast 
+#' if `scenario = "Contrast"`
+#' @param contrastList A `vector` of the corresponding contrast for all proteins 
+#' if `scenario = "Contrast"` and `contrasttype = "Stacked"` 
+#' @param comparison A `character(1)`, the name of the comparison
+#' @param thlogfc A `numeric(1)`, the logFC threshold
+#' @param thpval A `numeric(1)`, the p-value threshold
+#' @param calibration_method A `character(1)`, the calibration method
+#' @param tooltip_info A `character()`, all selected tooltips
+#'
+#' @return A `data.frame` containing the p-values and important informations
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+build_pval_table_pept <- function(data,
+                                  pvalfc,
+                                  pvalfcComp,
+                                  scenario,
+                                  contrasttype,
+                                  contrastList,
+                                  comparison,
+                                  thlogfc,
+                                  thpval,
+                                  calibration_method,
+                                  tooltip_info) {
+  
+  logfc <- unlist(pvalfc$logFC)
+  pval <- unlist(pvalfc$P_Value)
+  
+  if (scenario == "Contrast" & contrasttype == "Stacked"){
+    pval_table <- data.frame(
+      id = rep(rownames(SummarizedExperiment::assay(data)), ncol(pvalfcComp$P_Value)),
+      logFC = round(logfc, digits = 3),
+      P_Value = pval,
+      Log_PValue = -log10(pval),
+      Adjusted_PValue = rep(NA, length(logfc)),
+      isDifferential = rep(0, length(logfc)),
+      Contrast = contrastList)
+  }else{
+    pval_table <- data.frame(
+      id = rownames(SummarizedExperiment::assay(data)),
+      logFC = round(logfc, digits = 3),
+      P_Value = pval,
+      Log_PValue = -log10(pval),
+      Adjusted_PValue = rep(NA, length(logfc)),
+      isDifferential = rep(0, length(logfc)))
+  }
+  
+  # Determine significant Peptides
+  if (scenario == "Contrast"){ 
+    signifItems <- intersect(which(pval_table$Log_PValue >= thpval),
+                             which(abs(pval_table$logFC) >= thlogfc))
+    pval_table[signifItems,'isDifferential'] <- 1
+    
+    upItems_pval <- which(-log10(pval) >= thpval)
+    #push to 1 proteins with logFC under threshold
+    pval_pushfc <- pval
+    upItems_logfcinf <- which(abs(logfc) < thlogfc)
+    upItems_pushepval <- which(pval > 1)
+    upItems_logfcinf <- setdiff(upItems_logfcinf, upItems_pushepval)
+    if (length(upItems_logfcinf) != 0){
+      pval_pushfc[upItems_logfcinf] <- 1
+    }  
+    if (length(upItems_pushepval) != 0){
+      pval_pushfc <- pval_pushfc[-upItems_pushepval]
+    }
+    adjusted_pvalues <- DaparToolshed::diffAnaComputeAdjustedPValues(
+      pval_pushfc,
+      calibration_method)
+    if (length(upItems_pushepval) != 0){
+      pval_table[-upItems_pushepval, 'Adjusted_PValue'] <- adjusted_pvalues
+    } else {
+      pval_table[, 'Adjusted_PValue'] <- adjusted_pvalues
+    }
+    
+  }else{
+    signifItems <- which(pval_table$Log_PValue >= thpval)
+    pval_table[signifItems,'isDifferential'] <- 1
+    
+    upItems_pval <- which(-log10(pval) >= thpval)
+    
+    adjusted_pvalues <- DaparToolshed::diffAnaComputeAdjustedPValues(
+      pval,
+      calibration_method)
+    pval_table[, 'Adjusted_PValue'] <- adjusted_pvalues
+  }
+  
+  # Set only significant values
+  pval_table$logFC <- signif(pval_table$logFC, digits = 4)
+  pval_table$P_Value <- signif(pval_table$P_Value, digits = 4)
+  pval_table$Adjusted_PValue <- signif(pval_table$Adjusted_PValue, digits = 4)
+  pval_table$Log_PValue <- signif(pval_table$Log_PValue, digits = 4)
+  
+  if (scenario == "Contrast" & contrasttype == "Stacked"){
+    tmp <- as.data.frame(
+      rep(SummarizedExperiment::rowData(data)[, tooltip_info], 
+          ncol(pvalfcComp$P_Value))
+    )
+  }else{
+    tmp <- as.data.frame(
+      SummarizedExperiment::rowData(data)[, tooltip_info])
+  }
+  
+  names(tmp) <- tooltip_info
+  pval_table <- cbind(pval_table, tmp)
+  colnames(pval_table)[2:6] <- paste0(colnames(pval_table)[2:6], " (", as.character(comparison), ")")
+  
+  return(pval_table)
+}
+
+
+#' @title Sort cluster
+#'
+#' @description Sort cluster in order
+#'
+#' @param x A `vector` with unique cluster names
+#'
+#' @return A `vector` with sorted cluster names
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+sort_clusters <- function(x) {
+  if (is.factor(x)) return(levels(droplevels(x)))
+  
+  u <- unique(x)
+  num <- suppressWarnings(as.numeric(as.character(u)))
+  
+  if (!anyNA(num)) {
+    u[order(num)]           
+  } else {
+    u[order(as.character(u))] 
+  }
+}
+
+
+#' @title Plot cluster fixed
+#'
+#' @description Plot cluster, fixed type
+#'
+#' @param pval_table A `data.frame` containing the p-values, adjusted p-values 
+#' and logFC
+#' @param centered_means A `vector`, the proteins centered profile
+#' @param clustersAll A `vector`, the cluster associated to each protein
+#' @param clustSelect A `character()`, the names of the selected cluster
+#'
+#' @return A plot
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+clusterFixedPlot <- function(pval_table,
+                             centered_means,
+                             clustersAll,
+                             clustSelect){
+  df <- as.data.frame(centered_means)
+  vars <- colnames(centered_means)
+  df$flag <- pval_table$isDifferential
+  df$cluster <- clustersAll
+  
+  clusters <- sort_clusters(unique(clustersAll)) 
+  clusters <- clusters[which(clusters %in% clustSelect)]
+  
+  n_clust <- length(clusters)
+  n_col <- ceiling(sqrt(n_clust))
+  n_row <- ceiling(n_clust / n_col)
+
+  par(mfrow = c(n_row, n_col), mar = c(4,4,3,1))
+  for (cl in clusters) {
+    
+    df_cluster <- df[df$cluster == cl, ]
+    x_pos <- seq_along(vars)
+    cols <- ifelse(df_cluster$flag == 1, "orange", "grey")
+    
+    ylim_range <- range(as.matrix(df_cluster[, vars]), na.rm = TRUE)
+    
+    plot(x_pos,
+         as.numeric(df_cluster[1, vars]),
+         type = "n",
+         xaxt = "n",
+         xlab = "Condition",
+         ylab = "Protein profile value",
+         main = paste("Cluster", cl),
+         ylim = ylim_range)
+    
+    axis(1, at = x_pos, labels = vars)
+    
+    for (i in seq_len(nrow(df_cluster))) {
+      lines(x_pos,
+            as.numeric(df_cluster[i, vars]),
+            col = adjustcolor(cols[i], alpha.f = 0.7),
+            lwd = 1)
+    }
+    
+    legend("topright",
+           legend = c("Differential", "Non differential"),
+           col = c("orange", "grey"),
+           lty = 1,
+           cex = 0.8,
+           bty = "n")
+  }
+  
+  # Reset layout
+  par(mfrow = c(1,1))
+}
+
+
+#' @title Plot cluster interactive
+#'
+#' @description Plot cluster, interactive type using plotly
+#'
+#' @param pval_table A `data.frame` containing the p-values, adjusted p-values 
+#' and logFC
+#' @param centered_means A `vector`, the proteins centered profile
+#' @param clustersAll A `vector`, the cluster associated to each protein
+#' @param clustSelect A `character(1)`, the name of the selected cluster
+#'
+#' @return A plot
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+clusterInteractivePlot <- function(pval_table,
+                                   centered_means,
+                                   clustersAll,
+                                   clustSelect){
+  df <- as.data.frame(centered_means)
+  vars <- colnames(centered_means)
+  df$flag <- pval_table$isDifferential
+  df$cluster <- clustersAll
+  
+  clusters <- unique(clustersAll)
+  
+  df_cluster <- df[df$cluster == clustSelect, ]
+  k <- length(vars)
+  
+  # Build one x/y/text vector for a set of proteins, with NA separators between lines
+  build_lines <- function(df) {
+    m <- as.matrix(df[, vars, drop = FALSE])
+    list(
+      x    = rep(c(vars, vars[k]), times = nrow(df)),        # last x is a dummy, its y is NA
+      y    = as.vector(t(cbind(m, NA_real_))),               # row-wise, NA after each protein
+      text = rep(rownames(df), each = k + 1)
+    )
+  }
+  
+  groups <- list(
+    list(name = "Differential",     color = "orange", df = df_cluster[df_cluster$flag == 1, , drop = FALSE]),
+    list(name = "Non differential", color = "grey",   df = df_cluster[df_cluster$flag == 0, , drop = FALSE])
+  )
+  
+  p <- plotly::plot_ly()
+  for (g in groups) {
+    if (nrow(g$df) == 0) next
+    ln <- build_lines(g$df)
+    p <- plotly::add_trace(
+      p,
+      x = ln$x, y = ln$y,
+      type = "scatter", mode = "lines",
+      name = g$name,
+      line = list(color = g$color),
+      connectgaps = FALSE,
+      text = ln$text,
+      hovertemplate = "%{text}<br>Condition %{x}: %{y:.2f}<extra></extra>"
+    )
+  }
+  
+  p <- plotly::layout(
+    p,
+    title = paste0("Cluster ", clustSelect),
+    xaxis = list(title = "Condition", type = "category",
+                 categoryorder = "array", categoryarray = vars),
+    yaxis = list(title = "Protein profile value")
+  )
+  
+  plotly::toWebGL(p)
+}
+
+
+#' @title Plot aggregation fixed
+#'
+#' @description Plot aggregation, fixed type
+#'
+#' @param resComp A `data.frame`, the initial p-values
+#' @param resAgg A `vector`, the aggregated p-values
+#' @param idxPval A `vector`, the idex of the p-value selected by the 
+#' aggregation
+#' @param thpval A `numeric(1)`, the p-value threshold
+#' @param method A `character(1)`, the chosen method. Either `MinPval` or 
+#' `MaxPval`
+#' @param logFCrep A `character(1)`, the representation of the logFC. Either 
+#' `Associated FC`, `FC interval` or `Ellipse`
+#'
+#' @return A plot
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+aggFixedPlot <- function(resComp,
+                         resAgg,
+                         idxPval,
+                         thpval, 
+                         method = c("MinPval", "MaxPval"),
+                         logFCrep = c("Associated FC", "FC interval", "Ellipse")){
+  method <- match.arg(method)
+  logFCrep <- match.arg(logFCrep)
+  
+  pal <- list(diff = "orange", nondiff = "gray")
+  fcunique <- resComp$logFC[
+    cbind(seq(length(resAgg$logFC)),
+          idxPval)
+  ]
+  df <- data.frame(
+    x = fcunique,
+    y = -log10(resAgg$P_Value),
+    xmin = apply(resComp$logFC, 1, min, na.rm = TRUE),
+    xmax = apply(resComp$logFC, 1, max, na.rm = TRUE),
+    ymin = -log10(apply(resComp$P_Value, 1, max, na.rm = TRUE)),
+    ymax = -log10(apply(resComp$P_Value, 1, min, na.rm = TRUE))
+  )
+  df$g <- ifelse(df$y >= thpval, "g1", "g2")
+  cols <- ifelse(df$g == "g1", pal$diff, pal$nondiff)
+  
+  plot(
+    df$x, df$y,
+    pch = 16,
+    col = cols,
+    cex = 1,
+    xlab = "logFC",
+    ylab = "-log10(pValue)",
+    main = paste0("Aggregated p-values (", method, ")")
+  )
+  
+  abline(v = 0, col = "grey", lwd = 1)
+  abline(h = thpval, col = "grey", lwd = 2, lty = 2)
+  
+  if (logFCrep == "Ellipse") {
+    
+    draw_ellipse <- function(x, y, rx, ry, n = 40) {
+      theta <- seq(0, 2*pi, length.out = n)
+      xs <- x + rx * cos(theta)
+      ys <- y + ry * sin(theta)
+      polygon(xs, ys, border = NA, col = rgb(0, 0, 0, 0.05))
+    }
+    
+    for (i in seq_len(nrow(df))) {
+      rx <- (df$xmax[i] - df$xmin[i]) / 2
+      ry <- (df$ymax[i] - df$ymin[i]) / 2
+      
+      if (is.finite(rx) && is.finite(ry) && rx > 0 && ry > 0) {
+        
+        col <- if (df$g[i] == "g1") {
+          rgb(1, 0.65, 0, 0.08)   # orange transparent
+        } else {
+          rgb(0.5, 0.5, 0.5, 0.08)
+        }
+        
+        theta <- seq(0, 2*pi, length.out = 40)
+        xs <- df$x[i] + rx * cos(theta)
+        ys <- df$y[i] + ry * sin(theta)
+        
+        polygon(xs, ys, border = NA, col = col)
+      }
+    }
+    
+  } else if (logFCrep == "FC interval") {
+    
+    for (i in seq_len(nrow(df))) {
+      segments(
+        x0 = df$xmin[i],
+        y0 = df$y[i],
+        x1 = df$xmax[i],
+        y1 = df$y[i],
+        col = "darkgrey",
+        lwd = 1
+      )
+    }
+  }
+  
+  points(
+    df$x, df$y,
+    pch = 21,
+    bg = cols,
+    col = "white",
+    lwd = 1,
+    cex = 1.2
+  )
+}
+
+
+#' @title Plot aggregation interactive
+#'
+#' @description Plot aggregation, interactive type using plotly
+#'
+#' @param resComp A `data.frame`, the initial p-values
+#' @param resAgg A `vector`, the aggregated p-values
+#' @param idxPval A `vector`, the idex of the p-value selected by the 
+#' aggregation
+#' @param thpval A `numeric(1)`, the p-value threshold
+#' @param method A `character(1)`, the chosen method. Either `MinPval` or 
+#' `MaxPval`
+#' @param logFCrep A `character(1)`, the representation of the logFC. Either 
+#' `Associated FC`, `FC interval` or `Ellipse`
+#'
+#' @return A plot
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+aggInteractivePlot <- function(resComp,
+                               resAgg, 
+                               idxPval,
+                               thpval,
+                               method,
+                               logFCrep){
+  pal <- list(diff = "orange", nondiff = "gray")
+  
+  fcunique <- resComp$logFC[
+    cbind(seq(length(resAgg$logFC)), idxPval)
+  ]
+  
+  df <- data.frame(
+    x = fcunique,
+    y = -log10(resAgg$P_Value),
+    index = seq(length(resAgg$P_Value)),
+    xmin = apply(resComp$logFC, 1, min, na.rm = TRUE),
+    xmax = apply(resComp$logFC, 1, max, na.rm = TRUE),
+    ymin = -log10(apply(resComp$P_Value, 1, max, na.rm = TRUE)),
+    ymax = -log10(apply(resComp$P_Value, 1, min, na.rm = TRUE)),
+    tooltip_ProtName = names(resAgg$P_Value)
+  )
+  df$g <- ifelse(df$y >= thpval, "g1", "g2")
+  
+  title  <- paste0("Aggregated p-values (", method, ")")
+  th     <- thpval
+  groups <- list(
+    g1 = list(color = pal$diff,    fill = "rgba(255,165,0,0.20)",   name = "Differential"),
+    g2 = list(color = pal$nondiff, fill = "rgba(128,128,128,0.20)", name = "Non differential")
+  )
+  
+  # source id is needed to catch click events (use ns() inside a module)
+  p <- plotly::plot_ly()#source = ns("aggreg_plot"))
+  
+  # Ellipses (one trace per group, polygons separated by NA)
+  if (logFCrep == "Ellipse") {
+    n <- 40
+    theta <- seq(0, 2 * pi, length.out = n)
+    
+    for (gname in names(groups)) {
+      d <- df[df$g == gname, , drop = FALSE]
+      if (nrow(d) == 0) next
+      rx <- (d$xmax - d$xmin) / 2
+      ry <- (d$ymax - d$ymin) / 2
+      
+      # n x N matrices (one column per ellipse), then an NA row as separator
+      ex <- rbind(sweep(outer(cos(theta), rx), 2, d$x, "+"), NA_real_)
+      ey <- rbind(sweep(outer(sin(theta), ry), 2, d$y, "+"), NA_real_)
+      
+      p <- plotly::add_trace(
+        p,
+        x = as.vector(ex), y = as.vector(ey),
+        type = "scatter", mode = "lines",
+        fill = "toself", fillcolor = groups[[gname]]$fill,
+        line = list(color = groups[[gname]]$fill, width = 1),
+        hoverinfo = "skip", showlegend = FALSE
+      )
+    }
+    
+    # FC interval (one trace, segments separated by NA)
+  } else if (logFCrep == "FC interval") {
+    seg_x <- as.vector(rbind(df$xmin, df$xmax, NA_real_))
+    seg_y <- as.vector(rbind(df$y,    df$y,    NA_real_))
+    
+    p <- plotly::add_trace(
+      p,
+      x = seg_x, y = seg_y,
+      type = "scatter", mode = "lines",
+      line = list(color = "darkgrey", width = 1),
+      hoverinfo = "skip", showlegend = FALSE
+    )
+  }
+  
+  # Points (one trace per group)
+  for (gname in names(groups)) {
+    d <- df[df$g == gname, , drop = FALSE]
+    if (nrow(d) == 0) next
+    p <- plotly::add_trace(
+      p,
+      x = d$x, y = d$y,
+      customdata = d$index,        # global protein index, used on click
+      text = d$tooltip_ProtName,
+      type = "scatter", mode = "markers",
+      name = groups[[gname]]$name,
+      marker = list(size = 8, color = groups[[gname]]$color,
+                    line = list(color = "white", width = 1)),
+      hovertemplate = "%{text}<br>logFC: %{x:.2f}<br>-log10(pVal): %{y:.2f}<extra></extra>",
+      showlegend = FALSE
+    )
+  }
+  
+  # Title, axes, threshold lines
+  p <- p |>
+    plotly::layout(
+      title = list(text = title, x = 0.5),
+      dragmode = "zoom",
+      xaxis = list(title = "logFC", zeroline = FALSE),
+      yaxis = list(
+        title = "-log10(pValue)",
+        range = c(-0.1, max(c(df$y, df$ymax, th), na.rm = TRUE) * 1.05)
+      ),
+      shapes = list(
+        # horizontal p-value threshold
+        list(type = "line", xref = "paper", x0 = 0, x1 = 1,
+             yref = "y", y0 = th, y1 = th,
+             line = list(color = "grey", width = 3, dash = "dash")),
+        # vertical line at logFC = 0
+        list(type = "line", xref = "x", x0 = 0, x1 = 0,
+             yref = "paper", y0 = 0, y1 = 1,
+             line = list(color = "grey", width = 1))
+      )
+    ) #|>
+  # plotly::event_register("plotly_click")
+  
+  plotly::toWebGL(p)
+}
+
+
+#' @title PipelinePeptide FDR control sub-step Cluster
+#'
+#' @description Do what has to be done at the end of the FDR control 
+#' sub-step of the PipelinePeptide for the Cluster scenario
+#'
+#' @param data A `QFeatures`
+#' @param history The history
+#' @param pvalTable A `data.frame` containing the p-values, adjusted p-values 
+#' and logFC
+#' @param cluster A `vector`, the cluster associated to each protein 
+#' @param thpval A `numeric(1)`, the p-value threshold
+#'
+#' @return A list containing the history and necessary values
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+FDRPeptCluster <- function(data,
+                           history,
+                           pvalTable,
+                           cluster,
+                           thpval) {
+  if (!inherits(data, "QFeatures")) {
+    stop("'data' must be of class QFeatures")
+  }
+
+  if (is.null(history)){
+    history <- MagellanNTK::InitializeHistory()
+  }
+  
+  DaparToolshed::DifferentialAnalysis(data[[length(data)]]) <- pvalTable
+  SummarizedExperiment::rowData(data[[length(data)]])$Clusters <- cluster
+  
+  history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'FDRcontrol', 'FDR_Threshold', thpval)
+  
+  return(list(history = history,
+              data = data))
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
