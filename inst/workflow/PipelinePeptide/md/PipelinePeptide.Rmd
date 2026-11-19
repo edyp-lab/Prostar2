@@ -14,7 +14,31 @@ date: 30 mai 2024
 link-citations: true
 ---
 
-### Pipeline Peptide
 
-Description generale du pipeline chargé en mémoire
-Fichier PipelinePeptide.Rmd
+# Prostar2 
+
+##Pipeline Peptide
+
+This is the **peptide-centric** pipeline of Prostar2.
+It allows to make a complete statistical analysis up to the selection of differentially expressed proteins in the contrasted conditions. At any point during the workflow, you can access the dataset information and various graphs by clicking on EDA at the top right of the screen in the `Workflow > Run` tab.
+
+
+**Maintaining Prostar as free software is a heavy duty. Please cite the following reference**
+
+> *S. Wieczorek, F. Combes, C. Lazar, Q. Giai-Gianetto, L. Gatto, A. Dorffer, A.-M. Hesse, Y. Couté, M. Ferro, C. Bruley and T. Burger*.
+DAPAR & ProStaR: software to perform statistical analyses in quantitative discovery proteomics.
+**Bioinformatics** 33(1), 135-136, 2017.  
+<a href="http://doi.org/10.1093/bioinformatics/btw580" target="_blank">http://doi.org/10.1093/bioinformatics/btw580</a>
+
+
+
+##### **Version info**
+
+* Prostar2 version `r as.character(packageVersion("Prostar2"))`
+* DaparToolshed version `r as.character(packageVersion("DaparToolshed"))`
+* omXplore version `r as.character(packageVersion("omXplore"))`
+* MagellanNTK version `r as.character(packageVersion("MagellanNTK"))`
+* DaparToolshedData version `r as.character(packageVersion("DaparToolshedData"))`
+* `r R.version.string`
+
+

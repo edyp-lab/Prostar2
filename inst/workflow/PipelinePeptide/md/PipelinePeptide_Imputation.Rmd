@@ -21,7 +21,7 @@ This step allows the selection of a imputation method from several available opt
 ***
 
 ### Imputation
-The `Imputation` step offers a number of different imputation method, that are described below. The parameters to be defined vary depending on the selected method. POV (Partially Observed Values) and MEC (Missing in the Entire Condition) are imputed in the same way, as the implemented methods are robust enough to handle them appropriately.
+The `Imputation` sub-step offers a number of different imputation method, that are described below. The parameters to be defined vary depending on the selected method. POV (Partially Observed Values) and MEC (Missing in the Entire Condition) are imputed in the same way, as the implemented methods are robust enough to handle them appropriately.
 
 The left side of the interface is used to select the imputation method and configure the settings associated with the chosen method. Once pleased with the selected options, click on `Run` at the top to apply the imputation to the data. 
 The first graph in the middle displays density plots showing the distribution of partially observed values for each condition. The x-axis corresponds to the mean intensity of a peptide in a condition, while the y-axis indicates the number of observed values for that peptide under the same condition. In general, it can be observed that the distribution tends to shift towards higher values when fewer missing values are present. This is a sign that at least some of the missing values originate from peptides that are below the lower limit of the mass spectrometer. 

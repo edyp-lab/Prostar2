@@ -8,7 +8,7 @@ output:
         highlight: tango
         toc: false
         number_sections: TRUE
-date: 2 September 2026
+date: 19 November 2026
 link-citations: true
 ---
 # HypothesisTest
@@ -20,23 +20,23 @@ This step allows the selection of statistical tests and contrasts, as well as th
 ***
 
 ### HypothesisTest
-The `HypothesisTest` step ...
+The `HypothesisTest` sub-step allows for statistical testing of the proteins. Multiple test are available and the parameters to be defined vary depending on the selected test. The log2 fold-change threshold has to be selected during this sub-step.
 
 The left side of the interface is used to select the type of test and configure the settings associated with the chosen method. Once pleased with the selected options, click on `Run` at the top to run the chosen tests on the data.
 The central area of the interface displays a log(FC) density plot showing the distribution of log fold changes across all available contrasts simultaneously. The conditions within a given contrast can be swapped by selecting the corresponding option in the “Swap conditions” section above the graph. Once a threshold is defined, values below the selected log(FC) cutoff are shaded in gray, and the number and percentage of selected proteins are updated accordingly.
 
 ##### Description of parameters and options :
 ###### **`Contrast`**
-...
+This corresponds the type of contrast. A contrast is the result of the comparison between two conditions. 
 
 The possible options are as follows:
 
 - `None` : No type of contrast is chosen. It is not possible to validate without choosing one.
-- `One vs One` : ...
-- `One vs All` : ...
+- `One vs One` : Contrast are one condition vs. another condition. For n conditions, there will be n(n-1)/2 contrast.
+- `One vs All` : Contrast are one condition vs. all other conditions all at once. For n conditions, there will be n contrast.
 
 ###### **`Statistical test`**
-...
+Select the statistical test to be used, which provides a p-value for each protein. 
 
 The possible options are as follows:
 
@@ -47,10 +47,11 @@ The possible options are as follows:
 ###### **`t-tests options`**
 *Available only for the `t-tests` statistical test.*
 
-... `Student` or `Welch`.
+This specifies the type of t-test to use. Either `Student` or `Welch`.
 
 ###### **`log(FC) threshold`**
 This corresponds to the log(FC) value used as a threshold. This threshold is the same for all contrasts. The value must be a positive float. 
+This threshold should be set relatively low to avoid discarding too many proteins, as the subsequent False Discovery Rate (FDR) control is more reliable when applied to a sufficiently large protein set. Because FDR is a percentage-based measure, it becomes unstable when too few proteins are retained.
 
 ***
 

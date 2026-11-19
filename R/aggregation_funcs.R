@@ -84,6 +84,7 @@ aggregationPept <- function(data,
     # This avoid issues with NA and empty lines in the next step
   }
   
+  DaparToolshed::paramshistory(agg[[length(agg)]]) <- DaparToolshed::paramshistory(agg[[length(agg)-1]])
   history <- Prostar2::Add2History(history, 'Aggregation', 'Aggregation', 'includeSharedPeptides', sharePept)
   history <- Prostar2::Add2History(history, 'Aggregation', 'Aggregation', 'operator', operator)
   history <- Prostar2::Add2History(history, 'Aggregation', 'Aggregation', 'considerPeptides', considerPept)

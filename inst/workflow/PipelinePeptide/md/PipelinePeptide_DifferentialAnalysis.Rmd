@@ -18,7 +18,7 @@ The `DifferentialAnalysis` step ...
 ***
 
 ### Scenario
-The `Scenario` step allows selection of the scenario for differential analysis. These scenarios are based on [Burger (2023)][https://analyticalsciencejournals.onlinelibrary.wiley.com/doi/full/10.1002/pmic.202200406].
+The `Scenario` sub-step allows selection of the scenario for differential analysis. These scenarios are based on [Burger (2023)][https://analyticalsciencejournals.onlinelibrary.wiley.com/doi/full/10.1002/pmic.202200406].
 
 The left side of the interface is used to select the test scenario and configure the settings associated with the chosen scenario. Once pleased with the selected options, click on `Run` at the top to proceed with the chosen scenario. 
 The text in the middle provides a summary of the various scenarios, what they mean and when they are most appropriate.
@@ -64,7 +64,7 @@ The `Hypothesis test` step ...
 ***
 
 ### Fine tuning
-The `Fine tuning` step ...
+The `Fine tuning` sub-step ...
 
 ##### Description of parameters and options :
 #### Push p-value
@@ -137,7 +137,7 @@ Otherwise, if `Percentage` is selected, a slider is used to select a percentage 
 ***
 
 ### P-value calibration
-The `P-value calibration` step ...
+The `P-value calibration` sub-step ...
 
 ##### Description of parameters and options :
 ###### **`Calibration method`**
@@ -154,7 +154,7 @@ The `P-value calibration` step ...
 ***
 
 ### FDR control
-The `FDR control` step ...
+The `FDR control` sub-step ...
 
 ##### Description of parameters and options :
 ###### **`...`**

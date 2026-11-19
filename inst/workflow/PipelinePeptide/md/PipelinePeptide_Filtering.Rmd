@@ -21,7 +21,7 @@ This step is based on defining queries based on user-selected parameters, such a
 
 ### Cell metadata filtering
 
-The `Cell metadata filtering` step uses the quantitative data tags, which allows to filter peptides base on the type of value (e.g. missing values). For more information about these tag and how they are created, please refer to the FAQ. 
+The `Cell metadata filtering` sub-step uses the quantitative data tags, which allows to filter peptides base on the type of value (e.g. missing values). For more information about these tag and how they are created, please refer to the FAQ. 
 
 The left side of the interface allows you to select the settings for the filters to be created. To visualize the effect of the filtering options without applying the query, click on `Preview`. A window will open containing the quantitative dataset with greyed out lines corresponding to the peptides that the options selected would filter out. Once pleased with the selected options, click `Add filter` to apply the query to the data.
 The table in the middle summarizes all the filters applied, as well as the number of peptides removed by each of them. Each filter is applied using the data resulting from the previous query. 
@@ -71,7 +71,7 @@ Otherwise, if `Percentage` is selected, a slider is used to select a percentage 
 
 ### Variable filtering
 
-The `Variable filtering` step uses the dataset metadata, which include all non-quantitative variables from the original dataset.
+The `Variable filtering` sub-step uses the dataset metadata, which include all non-quantitative variables from the original dataset.
 
 The left side of the interface allows you to select the settings for the filters to be created. Once pleased with the selected options, click `Add filter` to apply the query to the data.
 The table in the middle summarizes all the filters applied, as well as the number of peptides removed by each of them. Each filter is applied using the data resulting from the previous query.

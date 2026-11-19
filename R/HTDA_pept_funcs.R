@@ -717,8 +717,8 @@ clusterFinetuningPlot <- function(data,
 #'
 #' @export
 #'
-aggFinetuningPlot <- function(pval,
-                              method = c("MinPval", "MaxPval")) {
+aggregationFinetuningPlot <- function(pval,
+                                      method = c("MinPval", "MaxPval")) {
   method <- match.arg(method)
   
   pval <- as.matrix(pval)
@@ -870,10 +870,10 @@ fineTuningPeptCluster <- function(data,
 #' @description Do what has to be done at the end of the fine tuning 
 #' sub-step of the PipelinePeptide for the Aggregation scenario
 #'
-#' @param data A `QFeatures`
 #' @param history The history
 #' @param method A `character(1)`, the chosen method. Either `MinPval` or 
 #' `MaxPval`
+#' @param resComp A `data.frame`, the initial p-values and logFC
 #' 
 #' @return A list containing the history and necessary values
 #'
@@ -882,20 +882,38 @@ fineTuningPeptCluster <- function(data,
 #'
 #' @export
 #'
-fineTuningPeptAgg <- function(data,
-                              history,
-                              method = c("MinPval", "MaxPval")) {
-  if (!inherits(data, "QFeatures")) {
-    stop("'data' must be of class QFeatures")
-  }
+fineTuningPeptAggregation <- function(history,
+                                      method = c("MinPval", "MaxPval"),
+                                      resComp) {
   method <- match.arg(method)
   if (is.null(history)){
     history <- MagellanNTK::InitializeHistory()
   }
   
+  nb_contr <- ncol(resComp$P_Value)
   
+  resAgg$P_Value <- switch(method,
+                           MinPval = {
+                             best.pval <- apply(resComp$P_Value, 1, min)
+                             rv.custom$colidx_pvalagg <- apply(resComp$P_Value, 1, which.min)
+                             #best.pval_colname <- colnames(resComp$P_Value)[rv.custom$colidx_pvalagg]
+                            
+                             sidak.pval <- 1-(1-best.pval)^nb_contr
+                             sidak.pval},
+                           MaxPval = {
+                             worst.pval <- apply(resComp$P_Value, 1, max)
+                             rv.custom$colidx_pvalagg <- apply(resComp$P_Value, 1, which.max)
+                             #worst.pval_colname <- colnames(resComp$P_Value)[rv.custom$colidx_pvalagg]
+                             
+                             sidak.pval <- worst.pval^nb_contr
+                             sidak.pval}
+  )
+  resAgg$logFC <- rep(NA, length(resAgg$P_Value))
   
-  return(list(history = history))
+  history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Finetuning', 'Aggregation_Method', method)
+  
+  return(list(history = history,
+              resAgg = resAgg))
 }
 
 
@@ -1251,7 +1269,7 @@ clusterInteractivePlot <- function(pval_table,
 #'
 #' @description Plot aggregation, fixed type
 #'
-#' @param resComp A `data.frame`, the initial p-values
+#' @param resComp A `data.frame`, the initial p-values and logFC
 #' @param resAgg A `vector`, the aggregated p-values
 #' @param idxPval A `vector`, the idex of the p-value selected by the 
 #' aggregation
@@ -1268,12 +1286,12 @@ clusterInteractivePlot <- function(pval_table,
 #'
 #' @export
 #'
-aggFixedPlot <- function(resComp,
-                         resAgg,
-                         idxPval,
-                         thpval, 
-                         method = c("MinPval", "MaxPval"),
-                         logFCrep = c("Associated FC", "FC interval", "Ellipse")){
+aggregationFixedPlot <- function(resComp,
+                                 resAgg,
+                                 idxPval,
+                                 thpval, 
+                                 method = c("MinPval", "MaxPval"),
+                                 logFCrep = c("Associated FC", "FC interval", "Ellipse")){
   method <- match.arg(method)
   logFCrep <- match.arg(logFCrep)
   
@@ -1364,7 +1382,7 @@ aggFixedPlot <- function(resComp,
 #'
 #' @description Plot aggregation, interactive type using plotly
 #'
-#' @param resComp A `data.frame`, the initial p-values
+#' @param resComp A `data.frame`, the initial p-values and logFC
 #' @param resAgg A `vector`, the aggregated p-values
 #' @param idxPval A `vector`, the idex of the p-value selected by the 
 #' aggregation
@@ -1381,12 +1399,12 @@ aggFixedPlot <- function(resComp,
 #'
 #' @export
 #'
-aggInteractivePlot <- function(resComp,
-                               resAgg, 
-                               idxPval,
-                               thpval,
-                               method,
-                               logFCrep){
+aggregationInteractivePlot <- function(resComp,
+                                       resAgg, 
+                                       idxPval,
+                                       thpval,
+                                       method,
+                                       logFCrep){
   pal <- list(diff = "orange", nondiff = "gray")
   
   fcunique <- resComp$logFC[
@@ -1541,16 +1559,43 @@ FDRPeptCluster <- function(data,
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
+#' @title PipelinePeptide FDR control sub-step Aggregation
+#'
+#' @description Do what has to be done at the end of the FDR control 
+#' sub-step of the PipelinePeptide for the Aggregation scenario
+#'
+#' @param data A `QFeatures`
+#' @param history The history
+#' @param pvalTable A `data.frame` containing the p-values, adjusted p-values 
+#' and logFC
+#' @param resComp A `data.frame`, the initial p-values and logFC
+#' @param thpval A `numeric(1)`, the p-value threshold
+#'
+#' @return A list containing the history and necessary values
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+FDRPeptAggregation <- function(data,
+                               history,
+                               pvalTable,
+                               resComp,
+                               thpval) {
+  if (!inherits(data, "QFeatures")) {
+    stop("'data' must be of class QFeatures")
+  }
+  
+  if (is.null(history)){
+    history <- MagellanNTK::InitializeHistory()
+  }
+  
+  DaparToolshed::DifferentialAnalysis(data[[length(data)]]) <- cbind(pvalTable, resComp$logFC, resComp$P_Value)
+  
+  history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'FDRcontrol', 'FDR_Threshold', thpval)
+  
+  return(list(history = history,
+              data = data))
+}
 

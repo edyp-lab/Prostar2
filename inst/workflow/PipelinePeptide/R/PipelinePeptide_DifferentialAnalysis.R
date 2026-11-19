@@ -80,7 +80,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     Hypothesistest_thlogFC = 0,
     Hypothesistest_contrastchoice = "Stacked",
     Hypothesistest_uniquechoice = "None",
-    Hypothesistest_contrastchoiceAgg = "Unique_OvO",
+    Hypothesistest_contrastchoiceAgg = "OnevsOne",
     
     Finetuning_cluster_protprofile = "Mean",
     Finetuning_cluster_method = "kmeans",
@@ -776,6 +776,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     
     ### Cluster - Clustering -----
     #### _sidebar -----
+    # Widget - select profile and cluster methods
     output$Finetuning_cluster_param_ui <- renderUI({
       req(rv$steps.status["Hypothesistest"] == MagellanNTK::stepStatus$VALIDATED)
       req(rv.widgets$Scenario_choice == "Cluster")
@@ -795,6 +796,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       )
     })
     
+    # Widget - choose number of cluster to make if KNN
     output$Finetuning_cluster_param_kmeans_ui <- renderUI({
       req(rv$steps.status["Hypothesistest"] == MagellanNTK::stepStatus$VALIDATED)
       req(rv.widgets$Scenario_choice == "Cluster")
@@ -816,6 +818,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     })
     
     #### _content -----
+    # All content for cluster scenario
     output$Finetuning_cluster_ui <- renderUI({
       req(rv$steps.status["Hypothesistest"] == MagellanNTK::stepStatus$VALIDATED)
       req(rv.widgets$Scenario_choice == "Cluster")
@@ -823,6 +826,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       plotOutput(ns("Finetuning_cluster_plot"))
     })
     
+    # Plot - PCA of protein profile and clusters
     output$Finetuning_cluster_plot <- renderPlot({
       req(rv$steps.status["Hypothesistest"] == MagellanNTK::stepStatus$VALIDATED)
       req(rv.widgets$Scenario_choice == "Cluster")
@@ -861,8 +865,8 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       req(rv.widgets$Scenario_choice == "Aggregation")
       req(rv.widgets$Finetuning_aggreg_method)
       
-      aggFinetuningPlot(pval = rv.custom$res_pval_FC_complete$P_Value,
-                        method = rv.widgets$Finetuning_aggreg_method)
+      aggregationFinetuningPlot(pval = rv.custom$res_pval_FC_complete$P_Value,
+                                method = rv.widgets$Finetuning_aggreg_method)
     })
     
     
@@ -890,7 +894,6 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
             )
             # Update values
             rv.custom$history <- result$history
-            rv.custom$history <- result$history
             
             rv.custom$res_pval_FC$P_Value <- rv.custom$res_pval_tmp
             
@@ -903,35 +906,19 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
                                             profile = rv.widgets$Finetuning_cluster_protprofile)
             
             # Update values
-            rv.custom$history <- result$history
             rv.custom$centered_means <- result$centered_means
             rv.custom$res_clusters <- result$res_clusters
             rv.widgets$FDRcontrol_cluster_plot_clust_fixed <- sort_clusters(unique(rv.custom$res_clusters))
             
           } else if (rv.widgets$Scenario_choice == "Aggregation") {
+            result <- fineTuningPeptAggregation(history = rv.custom$history,
+                                                method = rv.widgets$Finetuning_aggreg_method,
+                                                resComp = rv.custom$res_pval_FC)
             
-            nb_contr <- ncol(rv.custom$res_pval_FC$P_Value)
-            
-            rv.custom$res_pval_FC$P_Value <- switch(rv.widgets$Finetuning_aggreg_method,
-                      MinPval = {
-                        best.pval <- apply(rv.custom$res_pval_FC$P_Value, 1, min)
-                        rv.custom$colidx_pvalagg <- apply(rv.custom$res_pval_FC$P_Value, 1, which.min)
-                        #best.pval_colname <- colnames(rv.custom$res_pval_FC$P_Value)[rv.custom$colidx_pvalagg]
-                        
-                        sidak.pval <- 1-(1-best.pval)^nb_contr
-                        sidak.pval},
-                      MaxPval = {
-                        worst.pval <- apply(rv.custom$res_pval_FC$P_Value, 1, max)
-                        rv.custom$colidx_pvalagg <- apply(rv.custom$res_pval_FC$P_Value, 1, which.max)
-                        #worst.pval_colname <- colnames(rv.custom$res_pval_FC$P_Value)[rv.custom$colidx_pvalagg]
-                        
-                        sidak.pval <- worst.pval^nb_contr
-                        sidak.pval}
-                   )
-            rv.custom$res_pval_FC$logFC <- rep(NA, length(rv.custom$res_pval_FC$P_Value))
-            
-            rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'Finetuning', 'Aggregation_Method', rv.widgets$Finetuning_aggreg_method)
+            rv.custom$res_pval_FC$P_Value <- result$resAgg
           }
+          
+          rv.custom$history <- result$history
           
           # DO NOT MODIFY THE NEXT THREE LINES
           dataOut$trigger <- MagellanNTK::Timestamp()
@@ -1392,6 +1379,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     })
     
     ### Aggregation - Plot -----
+    # All content for aggregation scenario
     output$FDRcontrol_plot_aggreg_ui <- renderUI({
       req(rv$steps.status["Pvaluecalibration"] == MagellanNTK::stepStatus$VALIDATED)
       req(rv.widgets$Scenario_choice == "Aggregation")
@@ -1441,12 +1429,12 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       
       withProgress(message = "", detail = "", value = 0, {
         incProgress(0.5, detail = "Making plot")
-        aggInteractivePlot(resComp = rv.custom$res_pval_FC_complete,
-                           resAgg = rv.custom$res_pval_FC,
-                           idxPval = rv.custom$colidx_pvalagg,
-                           thpval = rv.custom$FDRcontrol_thpval,
-                           method = rv.widgets$Finetuning_aggreg_method,
-                           logFCrep = rv.widgets$FDRcontrol_aggreg_plot_rep)
+        aggregationInteractivePlot(resComp = rv.custom$res_pval_FC_complete,
+                                   resAgg = rv.custom$res_pval_FC,
+                                   idxPval = rv.custom$colidx_pvalagg,
+                                   thpval = rv.custom$FDRcontrol_thpval,
+                                   method = rv.widgets$Finetuning_aggreg_method, 
+                                   logFCrep = rv.widgets$FDRcontrol_aggreg_plot_rep)
       })
     })
     
@@ -1455,12 +1443,12 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       req(rv.widgets$Scenario_choice == "Aggregation")
       req(rv.widgets$FDRcontrol_aggreg_plot_type == "Fixed")
       
-      aggFixedPlot(resComp = rv.custom$res_pval_FC_complete,
-                   resAgg = rv.custom$res_pval_FC,
-                   idxPval = rv.custom$colidx_pvalagg,
-                   thpval = rv.custom$FDRcontrol_thpval,
-                   method = rv.widgets$Finetuning_aggreg_method,
-                   logFCrep = rv.widgets$FDRcontrol_aggreg_plot_rep)
+      aggregationFixedPlot(resComp = rv.custom$res_pval_FC_complete,
+                           resAgg = rv.custom$res_pval_FC,
+                           idxPval = rv.custom$colidx_pvalagg,
+                           thpval = rv.custom$FDRcontrol_thpval,
+                           method = rv.widgets$Finetuning_aggreg_method,
+                           logFCrep = rv.widgets$FDRcontrol_aggreg_plot_rep)
     })
     
     ### Common to all (Contrast/Cluster/Aggregation) -----
@@ -1712,10 +1700,11 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
                                   thpval = rv.custom$FDRcontrol_thpval)
             
           } else if (rv.widgets$Scenario_choice == "Aggregation"){
-            pval_table <- Pval_table()
-            DaparToolshed::DifferentialAnalysis(rv$dataIn[[length(rv$dataIn)]]) <- cbind(pval_table, rv.custom$res_pval_FC_complete$logFC, rv.custom$res_pval_FC_complete$P_Value)
-            
-            rv.custom$history <- Prostar2::Add2History(rv.custom$history, 'DifferentialAnalysis', 'FDRcontrol', 'FDR_Threshold', rv.custom$FDRcontrol_thpval)
+            res <- FDRPeptAggregation(data = rv$dataIn,
+                                      history = rv.custom$history,
+                                      pvalTable = Pval_table(),
+                                      resComp = rv.custom$res_pval_FC_complete,
+                                      thpval = rv.custom$FDRcontrol_thpval)
           }
           
           rv$dataIn <- res$data
