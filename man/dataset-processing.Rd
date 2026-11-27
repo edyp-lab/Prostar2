@@ -8,7 +8,7 @@
 \alias{addDatasets,list-method}
 \title{Datasets processing}
 \usage{
-addDatasets(object, dataset, name)
+addDatasets(object, dataset, name, linkcol = NULL)
 
 keepDatasets(object, range = seq(length(object)))
 }
@@ -19,6 +19,9 @@ keepDatasets(object, range = seq(length(object)))
 added.}
 
 \item{name}{A \code{character(1)} specifying the name of the new assay.}
+
+\item{linkcol}{A \code{character(1)} specifying the name of the column from
+rowData to use for the assayLink creation.}
 
 \item{range}{A \code{numeric} vector containing the indices of assays to retain.}
 }

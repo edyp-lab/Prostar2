@@ -402,11 +402,12 @@ PipelineProtein_Filtering_server <- function(id,
 
       .choices <- c("None", colnames(SummarizedExperiment::rowData(rv.custom$dataIn2[[length(rv.custom$dataIn2)]])))
 
-      widget <- selectInput(ns("Variablefiltering_cname"),
+      widget <- shinyWidgets::pickerInput(ns("Variablefiltering_cname"),
         "Column name",
         choices = stats::setNames(.choices, nm = .choices),
         selected = rv.widgets$Variablefiltering_cname,
-        width = "225px"
+        width = "225px",
+        options = list(`live-search` = TRUE)
       )
 
       MagellanNTK::toggleWidget(widget, rv$steps.enabled["Variablefiltering"])
@@ -616,6 +617,15 @@ PipelineProtein_Filtering_server <- function(id,
             namePipeline = "PipelineProtein",
             SEname = "Filtering"
           )
+          
+          # Add assay link
+          i <- length(rv.custom$dataIn2)-1
+          linkcol <- S4Vectors::metadata(rv.custom$dataIn2[[i]])$idcol
+          rv.custom$dataIn2 <- QFeatures::addAssayLink(rv.custom$dataIn2,
+                                                       from = names(rv.custom$dataIn2)[i],
+                                                       to = "Filtering",
+                                                       varFrom = linkcol,
+                                                       varTo = linkcol)
 
           # DO NOT MODIFY THE NEXT THREE LINES
           dataOut$trigger <- MagellanNTK::Timestamp()

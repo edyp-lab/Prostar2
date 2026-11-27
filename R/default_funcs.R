@@ -18,6 +18,8 @@
 #' @param dataset A `SummarizedExperiment` object containing the dataset to be 
 #'                added.
 #' @param name A `character(1)` specifying the name of the new assay.
+#' @param linkcol A `character(1)` specifying the name of the column from 
+#'                rowData to use for the assayLink creation.
 #' @param range A `numeric` vector containing the indices of assays to retain.
 #' 
 #' @return A processed `QFeatures` object.
@@ -40,12 +42,30 @@ NULL
 #'
 #' @export
 #' 
-addDatasets <- function(object, dataset, name) {
+addDatasets <- function(object, dataset, name, linkcol = NULL) {
   req(inherits(object, "QFeatures"))
   req(inherits(dataset, "SummarizedExperiment"))
-
+  
+  i <- length(object)
   object <- QFeatures::addAssay(object, dataset, name)
-
+  
+  if (is.null(linkcol)) {
+    linkcol <- S4Vectors::metadata(object[[i]])$idcol
+  } 
+  
+  if (!(linkcol %in% colnames(SummarizedExperiment::rowData(object[[i]]))) || 
+      !(linkcol %in% colnames(SummarizedExperiment::rowData(object[[i+1]])))) {
+    txt <- paste0("No rowData corresponding to ", linkcol, " present in either the last assay or the new assay. No assayLink added")
+    warning(txt)
+    
+  } else {
+    object <- QFeatures::addAssayLink(object,
+                                    from = names(object)[i],
+                                    to = name,
+                                    varFrom = linkcol,
+                                    varTo = linkcol)
+  }
+  
   object
 }
 

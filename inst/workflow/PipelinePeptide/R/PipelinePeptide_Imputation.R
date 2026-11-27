@@ -411,7 +411,6 @@ PipelinePeptide_Imputation_server <- function(
               .tmp,
               "Imputation"
             )
-            names(rv$dataIn)[length(rv$dataIn)] <- "Imputation"
 
             # DO NOT MODIFY THE THREE FOLLOWING LINES
             dataOut$trigger <- MagellanNTK::Timestamp()

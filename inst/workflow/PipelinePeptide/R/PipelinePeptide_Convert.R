@@ -445,11 +445,12 @@ PipelinePeptide_Convert_server <- function(
       req(rv.widgets$SelectFile_typeOfData)
       req(rv.custom$tab)
 
-      widget <- selectInput(ns("DataId_datasetId"),
+      widget <- shinyWidgets::pickerInput(ns("DataId_datasetId"),
         label = "Peptides IDs",
         choices = setNames(nm = c("", "AutoID", colnames(rv.custom$tab))),
         selected = rv.widgets$DataId_datasetId,
-        width = "300px"
+        width = "300px",
+        options = list(`live-search`=TRUE)
       )
 
       MagellanNTK::toggleWidget(widget, rv$steps.enabled["DataId"])
@@ -536,11 +537,12 @@ PipelinePeptide_Convert_server <- function(
       req(rv.widgets$SelectFile_typeOfData)
       req(rv.custom$tab)
 
-      widget <- selectInput(ns("DataId_parentProteinID"),
+      widget <- shinyWidgets::pickerInput(ns("DataId_parentProteinID"),
         "Select protein IDs",
         choices = setNames(nm = c("", colnames(rv.custom$tab))),
         selected = rv.widgets$DataId_parentProteinID,
-        width = "300px"
+        width = "300px",
+        options = list(`live-search`=TRUE)
       )
 
       MagellanNTK::toggleWidget(widget, rv$steps.enabled["DataId"])

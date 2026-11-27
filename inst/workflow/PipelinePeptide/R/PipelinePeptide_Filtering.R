@@ -402,11 +402,12 @@ PipelinePeptide_Filtering_server <- function(id,
 
       .choices <- c("None", colnames(SummarizedExperiment::rowData(rv.custom$dataIn2[[length(rv.custom$dataIn2)]])))
 
-      widget <- selectInput(ns("Variablefiltering_cname"),
+      widget <- shinyWidgets::pickerInput(ns("Variablefiltering_cname"),
         "Column name",
         choices = stats::setNames(.choices, nm = .choices),
         selected = rv.widgets$Variablefiltering_cname,
-        width = "225px"
+        width = "225px",
+        options = list(`live-search` = TRUE)
       )
 
       MagellanNTK::toggleWidget(widget, rv$steps.enabled["Variablefiltering"])

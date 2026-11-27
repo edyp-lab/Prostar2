@@ -243,6 +243,32 @@ stackContrasts <- function(se, conditions, contrastnames) {
 }
 
 
+#' @title Swap conditions logFC
+#'
+#' @description Swap conditions for logFC plot
+#'
+#' @param logFC A `data.frame`, contains all logFC
+#' @param contrastSwap A `character(1)`, the name of the condition to swap
+#' @param contrastList A `vector`, contrast associated to each logFC
+#'
+#' @return A `list` containing the new contrast list and the logFC
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+swapConditionsStacked <- function(logFC, 
+                                  contrastSwap, 
+                                  contrastList) {
+  idx <- which(contrastList == contrastSwap)
+  
+  logFC[idx, 1] <- -logFC[idx, 1]
+  
+  return(list(values = logFC))
+}
+
+
 #' @title Make test
 #'
 #' @description Make statistical test
@@ -377,20 +403,33 @@ hypothesisTestPeptContrast <- function(data,
   hist_args["Contrast type"] <- contrastchoice
   if (contrastchoice == "Stacked") {
     # Make test
-    AllPairwiseCompOvO <- makeTest(data = data, method = method, design = "Unique_OvO", ttest_type = ttest_type, testANOVA = "TukeyNoMTC")
-    AllPairwiseCompOvA <- makeTest(data = data, method = method, design = "Unique_OvA", ttest_type = ttest_type, testANOVA = "TukeyNoMTC")
-    
-    # AllPairwiseComp #w/ tt
-    # Voir pour le swap
-    
-    DaparToolshed::HypothesisTest(data[[length(data)]]) <- AllPairwiseComp
-    
-    ##### 
-    # !! C'est pas ok ici faudra voir en fonction de ce qu'on prend pour les stacked genre tous ou juste OvO/OvA
+    AllPairwiseComp <- makeTest(data = data, method = method, design = "OnevsOne", ttest_type = ttest_type, testANOVA = "TukeyNoMTC")
+
+    for (i in which(swap)) {
+      # Reverse logFC sign
+      AllPairwiseComp$logFC[[i]] <- -AllPairwiseComp$logFC[[i]]
+      
+      # Reverse comparison name
+      old_name <- names(AllPairwiseComp$logFC)[i]
+      new_name <- sub("^(.+)_vs_(.+)_logFC$", "\\2_vs_\\1_logFC", old_name)
+      names(AllPairwiseComp$logFC)[i] <- new_name
+      
+      # Rename corresponding p-value column
+      old_pval_name <- names(AllPairwiseComp$P_Value)[i]
+      new_pval_name <- sub("^(.+)_vs_(.+)_pval$", "\\2_vs_\\1_pval", old_pval_name)
+      names(AllPairwiseComp$P_Value)[i] <- new_pval_name
+    }
+
+    df <- cbind(
+      AllPairwiseComp$logFC,
+      AllPairwiseComp$P_Value
+    )
+    DaparToolshed::HypothesisTest(data[[length(data)]]) <- df
+
+    # Stack p-values and logFC 
     AllPairwiseComp_stacked$logFC <- data.frame(cond1_vs_cond2_logFC = unlist(AllPairwiseComp$logFC, use.names = FALSE))
     AllPairwiseComp_stacked$P_Value <- data.frame(cond1_vs_cond2_pval = unlist(AllPairwiseComp$P_Value, use.names = FALSE))
     
-    # AllPairwiseComp_stacked #quand c'est stack
     comparison <- "stacked"
     res_pval <- AllPairwiseComp_stacked
     
@@ -434,7 +473,11 @@ hypothesisTestPeptContrast <- function(data,
       names(AllPairwiseComp$P_Value)[i] <- new_pval_name
     }
     
-    DaparToolshed::HypothesisTest(data[[length(data)]]) <- AllPairwiseComp
+    df <- cbind(
+      AllPairwiseComp$logFC,
+      AllPairwiseComp$P_Value
+    )
+    DaparToolshed::HypothesisTest(data[[length(data)]]) <- df
     
     # Select contrast
     stopifnot(!is.null(uniquechoice), length(uniquechoice) == 1)
@@ -474,10 +517,11 @@ hypothesisTestPeptContrast <- function(data,
   
   hist_args["Fold-change threshold"] <- thlogFC
   SummaryDT <- data.frame(
+    comparison = "-",
     query = "-",
     nbPushed = "0",
     TotalPushed = "0",
-    TotalNonPushed = nrow(AllPairwiseComp$P_Value),
+    TotalNonPushed = nrow(res_pval$P_Value),
     stringsAsFactors = FALSE
   )
   
@@ -751,6 +795,43 @@ aggregationFinetuningPlot <- function(pval,
 }
 
 
+#' @title PipelinePeptide fine tuning sub-step Contrast
+#'
+#' @description Do what has to be done at the end of the fine tuning 
+#' sub-step of the PipelinePeptide for the Contrast scenario
+#'
+#' @param history The history
+#' @param dt A `data.frame`, the pushed p-values dt
+#' @param pushed A `list` with pushed p-values in the differents comparisons
+#' 
+#' @return A `list` containing the history
+#'
+#' @examples
+#' NULL
+#'
+#' @export
+#'
+fineTuningPeptContrast <- function(history,
+                                   dt,
+                                   pushed){
+  if (is.null(history)){
+    history <- MagellanNTK::InitializeHistory()
+  }
+  
+  query_list <- unlist(dt[, "query"])
+  if (length(query_list) > 1){
+    query <- paste(query_list[-1], collapse = " ; ")
+  } else {
+    query <- "-"
+  }
+  
+  history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Finetuning', 'Push pval query', query)
+  history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Finetuning', 'Nb pushed pval', pushed)
+  
+  return(list(history = history))
+}
+
+
 #' @title PipelinePeptide fine tuning sub-step Cluster
 #'
 #' @description Do what has to be done at the end of the fine tuning 
@@ -891,19 +972,19 @@ fineTuningPeptAggregation <- function(history,
   }
   
   nb_contr <- ncol(resComp$P_Value)
-  
+  resAgg <- NULL
   resAgg$P_Value <- switch(method,
                            MinPval = {
                              best.pval <- apply(resComp$P_Value, 1, min)
-                             rv.custom$colidx_pvalagg <- apply(resComp$P_Value, 1, which.min)
-                             #best.pval_colname <- colnames(resComp$P_Value)[rv.custom$colidx_pvalagg]
+                             colidx_pvalagg <- apply(resComp$P_Value, 1, which.min)
+                             #best.pval_colname <- colnames(resComp$P_Value)[colidx_pvalagg]
                             
                              sidak.pval <- 1-(1-best.pval)^nb_contr
                              sidak.pval},
                            MaxPval = {
                              worst.pval <- apply(resComp$P_Value, 1, max)
-                             rv.custom$colidx_pvalagg <- apply(resComp$P_Value, 1, which.max)
-                             #worst.pval_colname <- colnames(resComp$P_Value)[rv.custom$colidx_pvalagg]
+                             colidx_pvalagg <- apply(resComp$P_Value, 1, which.max)
+                             #worst.pval_colname <- colnames(resComp$P_Value)[colidx_pvalagg]
                              
                              sidak.pval <- worst.pval^nb_contr
                              sidak.pval}
@@ -913,7 +994,8 @@ fineTuningPeptAggregation <- function(history,
   history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'Finetuning', 'Aggregation_Method', method)
   
   return(list(history = history,
-              resAgg = resAgg))
+              resAgg = resAgg,
+              colidx_pvalagg = colidx_pvalagg))
 }
 
 

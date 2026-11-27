@@ -304,12 +304,13 @@ PipelinePeptide_Aggregation_server <- function(
     output$Aggregation_addRowData_ui <- renderUI({
       req(rv$dataIn)
 
-      widget <- selectInput(ns("Aggregation_addRowData"),
+      widget <- shinyWidgets::pickerInput(ns("Aggregation_addRowData"),
         "RowData columns to aggregate",
         colnames(SummarizedExperiment::rowData(DaparToolshed::last_assay(rv$dataIn))),
         selected = rv.widgets$Aggregation_addRowData,
         multiple = TRUE,
-        width = "200px"
+        width = "200px",
+        options = list(`live-search`=TRUE)
       )
 
       MagellanNTK::toggleWidget(widget, rv$steps.enabled["Aggregation"])

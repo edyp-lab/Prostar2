@@ -190,7 +190,7 @@ PipelineProtein_DA_server <- function(
 
         # Adds an assay to work on
         last_se <- rv$dataIn[[length(rv$dataIn)]]
-        rv$dataIn <- QFeatures::addAssay(
+        rv$dataIn <- Prostar2::addDatasets(
           rv$dataIn,
           last_se,
           "DA"
@@ -261,7 +261,7 @@ PipelineProtein_DA_server <- function(
     output$Pairwisecomparison_Comparison_UI <- renderUI({
       req(rv.custom$res_AllPairwiseComparisons)
 
-      widget <- selectInput(ns("Pairwisecomparison_Comparison"), "Select a comparison",
+      widget <- selectInput(ns("Pairwisecomparison_Comparison"), "Comparison",
         choices = c("None", rv.custom$comparisonNames),
         selected = rv.widgets$Pairwisecomparison_Comparison,
         width = "200px"

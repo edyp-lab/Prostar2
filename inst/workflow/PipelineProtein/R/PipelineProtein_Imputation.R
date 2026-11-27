@@ -738,7 +738,16 @@ PipelineProtein_Imputation_server <- function(
             namePipeline = "PipelineProtein",
             SEname = "Imputation"
           )
-
+          
+          # Add assay link
+          i <- length(rv.custom$dataIn2)-1
+          linkcol <- S4Vectors::metadata(rv.custom$dataIn2[[i]])$idcol
+          rv.custom$dataIn2 <- QFeatures::addAssayLink(rv.custom$dataIn2,
+                                            from = names(rv.custom$dataIn2)[i],
+                                            to = "Imputation",
+                                            varFrom = linkcol,
+                                            varTo = linkcol)
+          
           # DO NOT MODIFY THE NEXT THREE LINES
           dataOut$trigger <- MagellanNTK::Timestamp()
           dataOut$value <- rv.custom$dataIn2

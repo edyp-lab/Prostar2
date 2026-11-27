@@ -447,8 +447,11 @@ PipelinePeptide_Normalization_server <- function(
           } else {
             new.dataset <- rv$dataIn[[length(rv$dataIn)]]
             SummarizedExperiment::assay(new.dataset) <- .tmp
-
-            rv$dataIn <- QFeatures::addAssay(rv$dataIn, new.dataset, "Normalization")
+            rv$dataIn <- Prostar2::addDatasets(
+              rv$dataIn,
+              new.dataset,
+              "Normalization"
+            )
 
             # DO NOT MODIFY THE NEXT THREE LINES
             dataOut$trigger <- MagellanNTK::Timestamp()

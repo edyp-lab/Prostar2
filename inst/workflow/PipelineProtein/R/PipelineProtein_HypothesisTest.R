@@ -476,7 +476,7 @@ PipelineProtein_HypothesisTest_server <- function(
             )
             DaparToolshed::HypothesisTest(new.dataset) <- as.data.frame(df)
 
-            rv$dataIn <- QFeatures::addAssay(rv$dataIn, new.dataset, "HypothesisTest")
+            rv$dataIn <- Prostar2::addDatasets(rv$dataIn, new.dataset, "HypothesisTest")
 
             # DO NOT MODIFY THE NEXT THREE LINES
             dataOut$trigger <- MagellanNTK::Timestamp()

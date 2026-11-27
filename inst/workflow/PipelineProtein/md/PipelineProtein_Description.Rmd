@@ -59,6 +59,8 @@ It contains 1 sub-step : `HypothesisTest`.
 ***
 
 ### DA
-...
+The `DA` step identifies proteins that are significantly differentially abundant between conditions by applying a p-value threshold, which corresponds to controlling the False Discovery Rate (FDR). The FDR represents the expected proportion of false positives among the proteins declared significant, and controlling it ensures that the list of differentially abundant proteins is reliable. This step also allows calibrating the p-values beforehand to correct for potential biases in their distribution.
+
+This step allows the selection of a contrast to analyze, to push p-values to 1 based on quantitative data tags, to perform the p-value calibration and to control the FDR by applying a p-value threshold. 
 
 It contains 3 sub-steps : `Pairwise comparison`, `P-value calibration` and `FDR`.

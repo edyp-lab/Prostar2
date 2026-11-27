@@ -95,9 +95,10 @@ mod_inputGroup_server <- function(
           ),
           div(id = ns('div_inputName'),
             style = "align: center;display:inline-block;",
-            selectInput(inputName, "",
+            shinyWidgets::pickerInput(inputName, "",
               choices = c("None", colnames(df())),
-              width = "300px"
+              width = "300px",
+              options = list(`live-search`=TRUE)
             )
           )
         )
@@ -120,7 +121,7 @@ mod_inputGroup_server <- function(
         } else {
           .select <- colnames(df())[(i - 1) + start]
         }
-        updateSelectInput(session, inputName, selected = .select)
+        shinyWidgets::updatePickerInput(session, inputName, selected = .select)
       })
     })
     # nocov end

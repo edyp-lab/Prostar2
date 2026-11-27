@@ -113,7 +113,6 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     containsNA = FALSE,
     logFC = NULL,
     listNamesComparaison = NULL,
-    n = NULL,
     swap.history = NULL,
     res_pval_FC = NULL,
     res_pval_FC_complete = NULL,
@@ -125,6 +124,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     res_pval_tmp = NULL,
     push_pval_data = NULL,
     pushPval_SummaryDT = data.frame(
+      comparison = "-",
       query = "-",
       nbPushed = "0",
       TotalPushed = "0",
@@ -202,7 +202,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
         
         # Adds an assay to work on
         last_se <- rv$dataIn[[length(rv$dataIn)]]
-        rv$dataIn <- QFeatures::addAssay(
+        rv$dataIn <- Prostar2::addDatasets(
           rv$dataIn,
           last_se,
           "DifferentialAnalysis"
@@ -293,6 +293,14 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
             rv.custom$logFC_onevsall <- as.data.frame(getlogFC(rv$dataIn, type = "OnevsAll"))
             rv.custom$logFC_stacked <- data.frame(cond1_vs_cond2_logFC = unlist(rv.custom$logFC_onevsone, use.names = FALSE))
             rv.custom$logFC <- as.data.frame(rv.custom$logFC_stacked)
+            
+            # Get comparison names*
+            comp <- colnames(rv.custom$logFC_onevsone)
+            rv.custom$listNamesComparaison <- unlist(strsplit(comp, split = "_logFC"))
+            # Get number of comparison
+            n <- length(comp)
+            rv.custom$swap.history <- rep(FALSE, n)
+            rv.custom$contrast_list <- rep(rv.custom$listNamesComparaison, each = nrow(rv$dataIn[[length(rv$dataIn)]]))
           }
           
           # Check if limma can be used
@@ -498,12 +506,21 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
                    Stacked = as.data.frame(rv.custom$logFC_stacked)
       )
       
-      # Get comparison names
-      comp <- colnames(rv.custom$logFC)
-      rv.custom$listNamesComparaison <- unlist(strsplit(comp, split = "_logFC"))
-      # Get number of comparison
-      rv.custom$n <- ncol(rv.custom$logFC)
-      rv.custom$swap.history <- rep(FALSE, rv.custom$n)
+      if(rv.widgets$Hypothesistest_contrastchoice == "Stacked") {
+        # Get comparison names
+        comp <- colnames(as.data.frame(rv.custom$logFC_onevsone))
+        rv.custom$listNamesComparaison <- unlist(strsplit(comp, split = "_logFC"))
+        # Get number of comparison
+        n <- length(comp)
+        rv.custom$swap.history <- rep(FALSE, n)
+      } else {
+        # Get comparison names
+        comp <- colnames(rv.custom$logFC)
+        rv.custom$listNamesComparaison <- unlist(strsplit(comp, split = "_logFC"))
+        # Get number of comparison
+        n <- length(comp)
+        rv.custom$swap.history <- rep(FALSE, n)
+      }
     })
     
     # Widget - swap conditions
@@ -571,17 +588,31 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       rv.custom$swap.history <- swap
       
       # Apply swaps
-      for (i in ind.swap) {
-        result <- swapConditions(
-          logFC = rv.custom$logFC,
-          i = i
-        )
+      if (rv.widgets$Hypothesistest_contrastchoice == "Stacked") {
+        for (i in ind.swap) {
+          result <- swapConditionsStacked(
+            logFC = rv.custom$logFC,
+            contrastSwap = rv.custom$listNamesComparaison[i],
+            contrastList = rv.custom$contrast_list
+          )
+            
+          # Swap logFC values
+          rv.custom$logFC <- result$values
+        }
         
-        # Swap comparison name
-        colnames(rv.custom$logFC)[i] <- result$name
-        
-        # Swap logFC values
-        rv.custom$logFC[, i] <- result$values
+      } else {
+        for (i in ind.swap) {
+          result <- swapConditions(
+            logFC = rv.custom$logFC,
+            i = i
+          )
+          
+          # Swap comparison name
+          colnames(rv.custom$logFC)[i] <- result$name
+          
+          # Swap logFC values
+          rv.custom$logFC[, i] <- result$values
+        }
       }
     })
     
@@ -648,7 +679,15 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
           rv.custom$rowdatacolname <- result$rowdatacolname
           rv.custom$history <- result$history
           
-          if (is.null(rv.custom$res_pval_FC_complete)) {
+          if (!is.null(rv.custom$res_pval_FC_complete)) {
+            rv.custom$res_pval_FC <- rv.custom$res_pval_FC_complete
+            
+          } else if (!is.null(rv.custom$res_pval_FC_stacked)) {
+            rv.custom$res_pval_FC <- list(
+              logFC = rv.custom$res_pval_FC_stacked$logFC,
+              P_Value = rv.custom$res_pval_FC_stacked$P_Value)
+            
+          } else {
             tmp <- DaparToolshed::HypothesisTest(rv$dataIn[[length(rv$dataIn)]])
             logfc <- paste0(rv.custom$comparison, "_logFC")
             pval <- paste0(rv.custom$comparison, "_pval")
@@ -656,9 +695,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
             rv.custom$res_pval_FC <- list(
               logFC = tmp[, logfc],
               P_Value = tmp[, pval])
-          } else {
-            rv.custom$res_pval_FC <- rv.custom$res_pval_FC_complete
-          }
+            }
           
           
           # DO NOT MODIFY THE NEXT THREE LINES
@@ -740,7 +777,6 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
       req(rv.custom$res_pval_tmp)
       
       ind <- unlist(rv.custom$AnaDiff_indices()$value$ll.indices)
-      browser()
       if (length(ind) > 0 && length(ind) <= nrow(rv.custom$res_pval_tmp)) {
         result <- pushPvalues(
           data = rv.custom$push_pval_data,
@@ -751,10 +787,10 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
           dt = rv.custom$pushPval_SummaryDT,
           pushed = rv.custom$pushed
         )
-        
+        #browser()
         rv.custom$push_pval_data <- result$data
         #rv.custom$res_AllPairwiseComparisons <- DaparToolshed::HypothesisTest(result$data)
-        rv.custom$pushPval_SummaryDT <- result$dt[, -1]
+        rv.custom$pushPval_SummaryDT <- result$dt
         rv.custom$pushed <- result$pushed
       } 
     })
@@ -771,7 +807,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
     
     # Pushed p-values DT (server)
     MagellanNTK::format_DT_server("dt",
-                                  dataIn = reactive({rv.custom$pushPval_SummaryDT}))
+                                  dataIn = reactive({rv.custom$pushPval_SummaryDT[, -1]}))
     
     
     ### Cluster - Clustering -----
@@ -884,14 +920,14 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
         shiny::withProgress(message = paste0("Performing fine tuning", id), {
           shiny::incProgress(0.5)
           # Perform fine tuning sub-step
+          browser()
           if (rv.widgets$Scenario_choice == "Contrast"){
-            result <- pairwiseComparisonProt(
-              history = rv.custom$history,
-              pval = rv.custom$res_pval_tmp,
-              comparison = rv.widgets$Pairwisecomparison_Comparison,
-              dt = rv.custom$Pairwisecomparison_pushPval_SummaryDT_comp,
-              pushed = rv.custom$resAnaDiff$pushed
-            )
+            result <- fineTuningPeptContrast(history = rv.custom$history,
+                                             #pval = rv.custom$res_pval_tmp,
+                                             #comparison = rv.widgets$Pairwisecomparison_Comparison,
+                                             dt = rv.custom$Pairwisecomparison_pushPval_SummaryDT_comp,
+                                             pushed = rv.custom$resAnaDiff$pushed
+                                             )
             # Update values
             rv.custom$history <- result$history
             
@@ -915,7 +951,8 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
                                                 method = rv.widgets$Finetuning_aggreg_method,
                                                 resComp = rv.custom$res_pval_FC)
             
-            rv.custom$res_pval_FC$P_Value <- result$resAgg
+            rv.custom$res_pval_FC <- result$resAgg
+            rv.custom$colidx_pvalagg <- result$colidx_pvalagg
           }
           
           rv.custom$history <- result$history

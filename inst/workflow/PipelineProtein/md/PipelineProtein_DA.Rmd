@@ -13,7 +13,9 @@ link-citations: true
 ---
 # DA
 
-The `DA` step ...
+The `DA` step identifies proteins that are significantly differentially abundant between conditions by applying a p-value threshold, which corresponds to controlling the False Discovery Rate (FDR). The FDR represents the expected proportion of false positives among the proteins declared significant, and controlling it ensures that the list of differentially abundant proteins is reliable. This step also allows calibrating the p-values beforehand to correct for potential biases in their distribution.
+
+This step allows the selection of a contrast to analyze, to push p-values to 1 based on quantitative data tags, to perform the p-value calibration and to control the FDR by applying a p-value threshold. 
 
 ***
 
@@ -21,8 +23,65 @@ The `DA` step ...
 ...
 
 ##### Description of parameters and options :
-###### **`...`**
+###### **`Comparison`**
 ...
+
+###### **`Tooltip`**
+Select which row data columns appear in the volcano plot's point tooltip. Hold Ctrl or Alt while clicking to select multiple columns. Changes take effect only after clicking the 'Validate tooltip choice' button.
+
+###### **`Push p-value`**
+... It works similarly to the filtering tool in the Cell metadata filtering sub-step:
+
+ **`Tag tree`**
+ 
+At first, the only parameter shown is the tag tree. Click on it to open a window where you can select the tags to use for the desired query. At least one tag must be selected to access the other settings.
+The buttons at the top of the window allow you to choose between selecting a single tag at a time, an entire branch at once, or multiple tags regardless of their branch. Then click on the button to the left of each tag you want to select.
+To confirm your selection, click on `Validate & close`.
+
+
+ **`Type of filter operation`**
+ 
+This allows to choose whether the lines identified by the query are to be kept or deleted. 
+Either `Delete` to remove the proteins identified, or `Keep` to keep them and instead removes all those that do not match the query.
+
+
+ **`Scope`**
+ 
+This parameter defines how the selected tags are taken into account within a given protein.
+The possible options are as follows:
+
+- `None` : No filter is applied, the quantitative data is left unchanged. No need to validate, directly go to next step.
+- `Whole Line` : Applies to proteins containing only the selected tags. As no other parameters are needed for this option, no additional settings are displayed upon selection.
+- `Whole Matrix` : Takes into account tags across all conditions for a given protein.
+- `For every condition` : The filter only applies if all criteria are met in every conditions without exception.
+- `At least one condition` : The filter only applies if all criteria are met in at least one condition.
+
+
+ **`Operator`**
+ 
+This specifies the algebric operator used to select lines associated with the threshold value.
+The possible options are as follows:
+
+- `<=` : Less than or equal to threshold value.
+- `<` : Stricly less than threshold value.
+- `>=` : Greater than or equal to threshold value.
+- `>` : Stricly greater than threshold value.
+- `==` : Equal to threshold value.
+- `!=` : Not equal to threshold value.
+
+
+ **`Threshold Type`**
+ 
+This parameter determines the type of the threshold value.
+Either `Count` for an integer, or `Percentage` for a percentage.
+
+
+ **`Threshold`**
+
+The threshold value to apply for the query. The way the value is selected depends on what was picked for  `Threshold Type`.
+If, for Threshold Type, `Count` is selected, a dropdown-menu proposes a list of integers. Values range from 0 to either the number of samples (if `Scope` is set to `Whole Matrix`) or the number of samples from the condition with the fewest samples (if `Scope` is `For every condition` or `At least one condition`).
+Otherwise, if `Percentage` is selected, a slider is used to select a percentage value ranging from 0 to 100.
+
 
 ***
 
@@ -45,7 +104,10 @@ The `DA` step ...
 ***
 
 ### Save
-...
+
+Click on `Run` on the left side to validate the step. 
+The dataset can be downloaded through the `xlsx` or `qf` button, depending on the desired file type.
+It is possible to visualize the data, as well as viewing all informations related to the differential analysis made, by clicking the `EDA` button on the right side of the timeline.
 
 
 
