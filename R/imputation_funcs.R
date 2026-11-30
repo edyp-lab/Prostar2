@@ -187,10 +187,10 @@ imputationProtMEC <- function(data,
 #' @export
 #'
 missmechPiratPlot <- function(data){
-  par(mar = c(4,4,1,1))
+  graphics::par(mar = c(4,4,1,1))
   mv_rates <- colMeans(is.na(data$peptides_ab))
-  mean_abund <- colMeans(data$peptides_ab, na.rm = T)
-  mean_abund_sorted <- sort(mean_abund, index.return = T)
+  mean_abund <- colMeans(data$peptides_ab, na.rm = TRUE)
+  mean_abund_sorted <- sort(mean_abund, index.return = TRUE)
   mv_rates_sorted <- mv_rates[mean_abund_sorted$ix]
   kernel_size <- 10
   probs <- rep(0, length(mean_abund) - kernel_size + 1)
@@ -200,15 +200,15 @@ missmechPiratPlot <- function(data){
   not0 <- probs != 0
   m_ab_sorted <- mean_abund_sorted$x[not0]
   probs <- probs[not0]
-  res.reg <- lm(log(probs) ~ m_ab_sorted[seq_along(probs)])
+  res.reg <- stats::lm(log(probs) ~ m_ab_sorted[seq_along(probs)])
   sum.reg.reg <- summary(res.reg)
   
   plot(m_ab_sorted[seq_along(probs)], log(probs),
        ylab="log(p_mis)", 
        xlab="observed mean")
-  abline(res.reg, col="red")
-  mylabel = bquote(italic(R)^2 == .(format(summary(res.reg)$r.squared, digits = 3)))
-  text(x = m_ab_sorted[1]+1, y = (log(probs)[1]+log(probs)[length(log(probs))])/2, labels = mylabel)
+  graphics::abline(res.reg, col="red")
+  mylabel <- bquote(italic(R)^2 == .(format(summary(res.reg)$r.squared, digits = 3)))
+  graphics::text(x = m_ab_sorted[1]+1, y = (log(probs)[1]+log(probs)[length(log(probs))])/2, labels = mylabel)
 }
 
 

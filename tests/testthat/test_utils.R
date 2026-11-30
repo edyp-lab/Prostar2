@@ -134,7 +134,7 @@ fake_message_console <- function(cap) {
 
 # Regex of a formatted line: "[LEVEL] dd-mm-YYYY <time> — <msg>"
 log_line <- function(level, msg) {
-  paste0("^\\[", level, "\\] \\d{2}-\\d{2}-\\d{4} .+ \u2014 ", msg)
+  paste0("^\\[", level, "\\] \\d{2}-\\d{2}-\\d{4} .+ - ", msg)
 }
 
 # Mocks message_console() (Prostar2) and shinyjs::html().
@@ -165,7 +165,7 @@ run_slc <- function(...) shiny::isolate(show_log_console(...))
 # Regex of a notification
 notif_regex <- function(color, level_text, msg, prefix = "Imputation-") {
   paste0('^<span style="color: ', color, '"><b>\\[', prefix, level_text,
-         "\\]</b> <i>.+</i> \u2014 ", msg, "\\s*</span>$")
+         "\\]</b> <i>.+</i> - ", msg, "\\s*</span>$")
 }
 
 # ---- Tests -----------------------------------------------------------------
@@ -1412,3 +1412,4 @@ test_that("message_console puts the date before the message", {
   
   expect_match(cap$calls[[1]]$text, "^\\[INFO\\] \\d{2}-\\d{2}-\\d{4} ")
 })
+

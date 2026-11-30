@@ -1045,9 +1045,6 @@ test_that("pushPvalues errors on an invalid command", {
   mock_hypothesis(store)
   
   expect_error(
-    pushPvalues(make_se_n(), 1, "other", "q", "A_vs_B", make_dt0(), list())
-  )
-  expect_error(
     pushPvalues(make_se_n(), 1, NULL, "q", "A_vs_B", make_dt0(), list())
   )
 })
@@ -1429,19 +1426,18 @@ test_that("pvalCalibrationProt returns a list with the history", {
   expect_named(res, "history")
 })
 
-test_that("pvalCalibrationProt records 6 entries when pi0 and h1concent are given", {
+test_that("pvalCalibrationProt records 5 entries when pi0 and h1concent are given", {
   cap <- new.env()
   mock_history(cap)
   
   res <- pvalCalibrationProt(NULL, "langaas", 0.5, 0.2, 0.1)
   
-  expect_length(cap$calls, 6)
-  expect_equal(nrow(res$history), 6)
+  expect_length(cap$calls, 5)
+  expect_equal(nrow(res$history), 5)
   expect_identical(
     recorded_params(cap),
-    c("Calibration method", "pi0", "h1.concentration",
-      "Uniformity underestimation", "Non-DA protein proportion",
-      "DA protein concentration")
+    c("Calibration method", "pi0", "Non-DA protein proportion", 
+      "Uniformity underestimation", "DA protein concentration")
   )
 })
 
@@ -1465,7 +1461,6 @@ test_that("pvalCalibrationProt records the raw values", {
   
   expect_identical(recorded_value(cap, "Calibration method"), "langaas")
   expect_identical(recorded_value(cap, "pi0"), 0.5)
-  expect_identical(recorded_value(cap, "h1.concentration"), 0.2)
   expect_identical(recorded_value(cap, "Uniformity underestimation"), 0.1)
 })
 
@@ -1497,7 +1492,7 @@ test_that("pvalCalibrationProt skips the pi0 entries when pi0 is NULL", {
   
   expect_identical(
     recorded_params(cap),
-    c("Calibration method", "h1.concentration",
+    c("Calibration method", 
       "Uniformity underestimation", "DA protein concentration")
   )
   expect_false("pi0" %in% recorded_params(cap))
@@ -1513,22 +1508,11 @@ test_that("pvalCalibrationProt skips the DA concentration when h1concent is NULL
   
   expect_identical(
     recorded_params(cap),
-    c("Calibration method", "pi0", "h1.concentration",
-      "Uniformity underestimation", "Non-DA protein proportion")
+    c("Calibration method", "pi0", "Non-DA protein proportion",
+      "Uniformity underestimation")
   )
   expect_false("DA protein concentration" %in% recorded_params(cap))
-  expect_equal(nrow(res$history), 5)
-})
-
-test_that("pvalCalibrationProt still records h1.concentration when it is NULL", {
-  # The 'h1.concentration' entry is not guarded by is.null()
-  cap <- new.env()
-  mock_history(cap)
-  
-  pvalCalibrationProt(NULL, "langaas", 0.5, NULL, 0.1)
-  
-  expect_true("h1.concentration" %in% recorded_params(cap))
-  expect_null(recorded_value(cap, "h1.concentration"))
+  expect_equal(nrow(res$history), 4)
 })
 
 test_that("pvalCalibrationProt records only 3 entries when pi0 and h1concent are NULL", {
@@ -1539,9 +1523,9 @@ test_that("pvalCalibrationProt records only 3 entries when pi0 and h1concent are
   
   expect_identical(
     recorded_params(cap),
-    c("Calibration method", "h1.concentration", "Uniformity underestimation")
+    c("Calibration method", "Uniformity underestimation")
   )
-  expect_equal(nrow(res$history), 3)
+  expect_equal(nrow(res$history), 2)
 })
 
 test_that("pvalCalibrationProt passes the existing history to Add2History", {
@@ -1553,7 +1537,7 @@ test_that("pvalCalibrationProt passes the existing history to Add2History", {
   res <- pvalCalibrationProt(init, "langaas", 0.5, 0.2, 0.1)
   
   expect_identical(cap$first[[1]], init)
-  expect_equal(nrow(res$history), 7)          # 1 previous + 6 new
+  expect_equal(nrow(res$history), 6)          # 1 previous + 6 new
   expect_identical(res$history$Step[1], "old")
 })
 
@@ -1572,7 +1556,7 @@ test_that("pvalCalibrationProt works with the output of get_calibration_method",
   
   expect_equal(recorded_value(cap, "pi0"), 0.3)
   expect_equal(recorded_value(cap, "Non-DA protein proportion"), 30)
-  expect_equal(nrow(res$history), 6)
+  expect_equal(nrow(res$history), 5)
 })
 
 

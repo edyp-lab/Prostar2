@@ -109,9 +109,9 @@ readFileConvert <- function(file,
     ext <- MagellanNTK::GetExtension(file$name)
     f.path <- file$datapath
     data <- switch(ext,
-                   txt = read.csv(f.path, header = TRUE, sep = "\t", as.is = T),
-                   csv = read.csv(f.path, header = TRUE, sep = ";", as.is = T),
-                   tsv = read.csv(f.path, header = TRUE, sep = "\t", as.is = T),
+                   txt = read.csv(f.path, header = TRUE, sep = "\t", as.is = TRUE),
+                   csv = read.csv(f.path, header = TRUE, sep = ";", as.is = TRUE),
+                   tsv = read.csv(f.path, header = TRUE, sep = "\t", as.is = TRUE),
                    xls = DaparToolshed::readExcel(f.path, sheet = sheet),
                    xlsx = DaparToolshed::readExcel(f.path, sheet = sheet)
                    )

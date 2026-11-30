@@ -230,7 +230,7 @@ stackContrasts <- function(se, conditions, contrastnames) {
     conds <- strsplit(cn, "_vs_", fixed = TRUE)[[1]]
     a <- do.call(cbind, lapply(conds, function(k) pad(assay_mat, which(conditions == k))))
     m <- do.call(cbind, lapply(conds, function(k) pad(qmeta, which(conditions == k))))
-    colnames(a) <- paste0("c", rep(1:2, each = n_max), "_", rep(seq_len(n_max), times = 2))
+    colnames(a) <- paste0("c", rep(seq_len(2), each = n_max), "_", rep(seq_len(n_max), times = 2))
     colnames(m) <- paste0("metacell_", colnames(a))
     list(assay = a, meta = m)
   })
@@ -697,11 +697,14 @@ protProfile <- function(data,
   
   profile <- switch(profile,
                     Mean = {
-                      sapply(unique(conds), function(c) {
-                        rowMeans(SummarizedExperiment::assay(data[[length(data)]])[, conds == c, drop = FALSE], na.rm = TRUE)})},
+                      vapply(unique(conds), function(c) {
+                        rowMeans(SummarizedExperiment::assay(data[[length(data)]])[, conds == c, drop = FALSE], na.rm = TRUE)
+                      }, FUN.VALUE = numeric(nrow(SummarizedExperiment::assay(data[[length(data)]]))))
+                      },
                     Median = {
-                      sapply(unique(conds), function(c) {
-                        matrixStats::rowMedians(SummarizedExperiment::assay(data[[length(data)]])[, conds == c, drop = FALSE], na.rm = TRUE)})})
+                      vapply(unique(conds), function(c) {
+                        matrixStats::rowMedians(SummarizedExperiment::assay(data[[length(data)]])[, conds == c, drop = FALSE], na.rm = TRUE)
+                      }, FUN.VALUE = numeric(nrow(SummarizedExperiment::assay(data[[length(data)]]))))})
   return(profile)
 }
 
@@ -731,7 +734,7 @@ clusterFinetuningPlot <- function(data,
                            conds = conds)
   
   datapca <- prot_prof
-  pca <- prcomp(datapca,  scale = TRUE)
+  pca <- stats::prcomp(datapca,  scale = TRUE)
   scores <- pca$x[, seq_len(2)]
   
   clusterspca <- as.factor(clustersAll)
@@ -740,8 +743,8 @@ clusterFinetuningPlot <- function(data,
   plot(scores, col = cols, pch = 19,
        xlab = "PC1", ylab = "PC2", main = "Clusters"
   )
-  legend("topright", legend = levels(clusterspca),
-         col = seq_along(levels(clusterspca)), pch = 19
+  graphics::legend("topright", legend = levels(clusterspca),
+                   col = seq_along(levels(clusterspca)), pch = 19
   )
 }
 
@@ -789,9 +792,9 @@ aggregationFinetuningPlot <- function(pval,
        main = "Ordered aggregated p-value with interval")
   
   cap <- 0.2
-  segments(x, lo, x, hi, col = "blue")
-  segments(x - cap, lo, x + cap, lo, col = "blue")
-  segments(x - cap, hi, x + cap, hi, col = "blue")
+  graphics::segments(x, lo, x, hi, col = "blue")
+  graphics::segments(x - cap, lo, x + cap, lo, col = "blue")
+  graphics::segments(x - cap, hi, x + cap, hi, col = "blue")
 }
 
 
@@ -881,7 +884,7 @@ fineTuningPeptCluster <- function(data,
   } else if (length(unique(conds)) > 2) {
     centered_means <- prot_prof
     for (i in seq_len(nrow(centered_means))) {
-      centered_means[i, ] <- (centered_means[i, ] - mean(centered_means[i, ], na.rm = TRUE))/sd(centered_means[i, 
+      centered_means[i, ] <- (centered_means[i, ] - mean(centered_means[i, ], na.rm = TRUE))/stats::sd(centered_means[i, 
       ], na.rm = TRUE)
     }
     
@@ -1233,7 +1236,7 @@ clusterFixedPlot <- function(pval_table,
   n_col <- ceiling(sqrt(n_clust))
   n_row <- ceiling(n_clust / n_col)
 
-  par(mfrow = c(n_row, n_col), mar = c(4,4,3,1))
+  graphics::par(mfrow = c(n_row, n_col), mar = c(4,4,3,1))
   for (cl in clusters) {
     
     df_cluster <- df[df$cluster == cl, ]
@@ -1251,25 +1254,25 @@ clusterFixedPlot <- function(pval_table,
          main = paste("Cluster", cl),
          ylim = ylim_range)
     
-    axis(1, at = x_pos, labels = vars)
+    graphics::axis(1, at = x_pos, labels = vars)
     
     for (i in seq_len(nrow(df_cluster))) {
-      lines(x_pos,
-            as.numeric(df_cluster[i, vars]),
-            col = adjustcolor(cols[i], alpha.f = 0.7),
-            lwd = 1)
+      graphics::lines(x_pos,
+                      as.numeric(df_cluster[i, vars]),
+                      col = grDevices::adjustcolor(cols[i], alpha.f = 0.7),
+                      lwd = 1)
     }
     
-    legend("topright",
-           legend = c("Differential", "Non differential"),
-           col = c("orange", "grey"),
-           lty = 1,
-           cex = 0.8,
-           bty = "n")
+    graphics::legend("topright",
+                     legend = c("Differential", "Non differential"),
+                     col = c("orange", "grey"),
+                     lty = 1,
+                     cex = 0.8,
+                     bty = "n")
   }
   
   # Reset layout
-  par(mfrow = c(1,1))
+  graphics::par(mfrow = c(1,1))
 }
 
 
@@ -1403,8 +1406,8 @@ aggregationFixedPlot <- function(resComp,
     main = paste0("Aggregated p-values (", method, ")")
   )
   
-  abline(v = 0, col = "grey", lwd = 1)
-  abline(h = thpval, col = "grey", lwd = 2, lty = 2)
+  graphics::abline(v = 0, col = "grey", lwd = 1)
+  graphics::abline(h = thpval, col = "grey", lwd = 2, lty = 2)
   
   if (logFCrep == "Ellipse") {
     
@@ -1412,7 +1415,7 @@ aggregationFixedPlot <- function(resComp,
       theta <- seq(0, 2*pi, length.out = n)
       xs <- x + rx * cos(theta)
       ys <- y + ry * sin(theta)
-      polygon(xs, ys, border = NA, col = rgb(0, 0, 0, 0.05))
+      graphics::polygon(xs, ys, border = NA, col = grDevices::rgb(0, 0, 0, 0.05))
     }
     
     for (i in seq_len(nrow(df))) {
@@ -1422,23 +1425,23 @@ aggregationFixedPlot <- function(resComp,
       if (is.finite(rx) && is.finite(ry) && rx > 0 && ry > 0) {
         
         col <- if (df$g[i] == "g1") {
-          rgb(1, 0.65, 0, 0.08)   # orange transparent
+          grDevices::rgb(1, 0.65, 0, 0.08)   # orange transparent
         } else {
-          rgb(0.5, 0.5, 0.5, 0.08)
+          grDevices::rgb(0.5, 0.5, 0.5, 0.08)
         }
         
         theta <- seq(0, 2*pi, length.out = 40)
         xs <- df$x[i] + rx * cos(theta)
         ys <- df$y[i] + ry * sin(theta)
         
-        polygon(xs, ys, border = NA, col = col)
+        graphics::polygon(xs, ys, border = NA, col = col)
       }
     }
     
   } else if (logFCrep == "FC interval") {
     
     for (i in seq_len(nrow(df))) {
-      segments(
+      graphics::segments(
         x0 = df$xmin[i],
         y0 = df$y[i],
         x1 = df$xmax[i],
@@ -1449,7 +1452,7 @@ aggregationFixedPlot <- function(resComp,
     }
   }
   
-  points(
+  graphics::points(
     df$x, df$y,
     pch = 21,
     bg = cols,

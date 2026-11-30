@@ -30,9 +30,7 @@ Imports:
     MagellanNTK,
     DaparToolshed,
     DaparToolshedData,
-    BiocManager,
     rhandsontable,
-    methods, 
     tibble,
     QFeatures,
     S4Vectors,
@@ -42,30 +40,32 @@ Imports:
     BiocGenerics,
     pcaMethods,
     Pirat,
-    imp4p
+    apcluster,
+    cluster,
+    matrixStats,
+    openxlsx,
+    insight,
+    RColorBrewer,
+    rrcovNA,
+    cp4p
 Suggests: 
     testthat (>= 2.1.0),
     knitr,
     readxl,
     shinyalert,
+    BiocManager,
     rmarkdown,
     magrittr,
     attempt,
     processx,
     BiocStyle,
     colourpicker,
-    RColorBrewer,
     sass,
-    grDevices,
-    stats,
     spsComps,
-    cp4p,
-    rrcovNA,
     systemfonts,
-    highcharter
-Remotes:
-    git::https://github.com/edyp-lab/MagellanNTK,
-    git::https://github.com/edyp-lab/DaparToolshed,
+    jsonlite,
+    rlang,
+    withr
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 VignetteBuilder: knitr

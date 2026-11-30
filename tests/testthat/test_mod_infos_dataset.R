@@ -524,7 +524,7 @@ test_that("a peptide dataset adds the adjacency matrix and connected components 
     c(1, 0, 0, 1, 1, 0), 3, 2,
     dimnames = list(paste0("f", 1:3), c("P1", "P2"))
   )
-  S4Vectors::metadata(se)$list.cc <- list(1, 2)
+  S4Vectors::metadata(se)$cc <- list(1, 2)
   
   with_is_server({
     session$flushReact()

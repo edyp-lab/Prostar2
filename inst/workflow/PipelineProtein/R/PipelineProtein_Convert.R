@@ -83,7 +83,7 @@ PipelineProtein_Convert_server <- function(
     NULL
   })
 ) {
-  requireNamespace(c("openxlsx", "shinyalert"))
+  requireNamespace(c("openxlsx"))
 
   # Default values for widgets
   widgets.default.values <- list(

@@ -22,21 +22,21 @@ getlogFC <- function(data, type = "OnevsOne"){
   
   switch(type,
          OnevsOne = {
-    logFC_onevsone <- sapply(combn(conds, 2, simplify = FALSE), function(x) {
+    logFC_onevsone <- vapply(utils::combn(conds, 2, simplify = FALSE), function(x) {
       rowMeans(qData[, groups == x[1], drop = FALSE]) - rowMeans(qData[, groups == x[2], drop = FALSE])
-    })
+    }, FUN.VALUE = numeric(nrow(qData)))
     
-    pairs <- combn(conds, 2, simplify = FALSE)
+    pairs <- utils::combn(conds, 2, simplify = FALSE)
     colnames(logFC_onevsone) <- vapply(pairs,
       \(x) paste0(x[1], "_vs_", x[2], "_logFC"), character(1) )
     return(logFC_onevsone)
   }, 
   OnevsAll = {
-    logFC_onevsall <- sapply(conds, function(cond) {
+    logFC_onevsall <- vapply(conds, function(cond) {
       in_group <- groups == cond
       out_group <- groups != cond
       rowMeans(qData[, in_group, drop = FALSE]) - rowMeans(qData[, out_group, drop = FALSE])
-    })
+    }, FUN.VALUE = numeric(nrow(qData)))
     
     colnames(logFC_onevsall) <- paste0(conds, "_vs_(all-", conds, ")_logFC")
     return(logFC_onevsall)
@@ -801,7 +801,6 @@ build_pval_table <- function(data,
 makeDTselectedProt <- function(pval_table,
                 view_adj,
                 comparison){
-  #browser()
   if (view_adj){
     pval_table <- pval_table[order(pval_table$isDifferential, decreasing = TRUE), ]
     pval_table <- pval_table[order(pval_table$Adjusted_PValue, decreasing = FALSE), ]

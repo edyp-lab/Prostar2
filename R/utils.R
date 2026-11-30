@@ -347,7 +347,7 @@ checkNA <- function(data,
 #'
 #' @description Count the number of occurence of a selected metacell tag 
 #'
-#' @param data A `SummarizedExperiment`
+#' @param dataSE A `SummarizedExperiment`
 #' @param pattern A `character(1)`, pattern to count
 #' @param level Dataset level
 #'
@@ -424,7 +424,7 @@ show_log_console <- function(
         if (console_message) message_console(m$message, level = "INFO", info_text = paste0(prefix, "INFO"), color_info = color_info)
         ### Get message
         if (!all(m$message %in% c("\r", "\n", ""))){
-          new_notification <- paste0("<b>[", prefix, "INFO]</b> <i>", format(Sys.time(), "%d-%m-%Y %X"), "</i> — ", m$message)
+          new_notification <- paste0("<b>[", prefix, "INFO]</b> <i>", format(Sys.time(), "%d-%m-%Y %X"), "</i> - ", m$message)
           current_notifications <- notifications()
           if (new_first) current_notifications <- c(paste0('<span style="color: ', color_info, '">', new_notification, '</span>'), current_notifications)
           else current_notifications <- c(current_notifications, paste0('<span style="color: ', color_info, '">', new_notification, '</span>'))
@@ -440,7 +440,7 @@ show_log_console <- function(
         if (console_message) message_console(m$message, level = "WARNING", warning_text = paste0(prefix, "WARNING"), color_warning = color_warning)
         ### Get message
         if (!all(m$message %in% c("\r", "\n", ""))){
-          new_notification <- paste0("<b>[", prefix, "WARNING]</b> <i>", format(Sys.time(), "%d-%m-%Y %X"), "</i> — ", m$message)
+          new_notification <- paste0("<b>[", prefix, "WARNING]</b> <i>", format(Sys.time(), "%d-%m-%Y %X"), "</i> - ", m$message)
           current_notifications <- notifications()
           if (new_first) current_notifications <- c(paste0('<span style="color: ', color_warning, '">', new_notification, '</span>'), current_notifications)
           else current_notifications <- c(current_notifications, paste0('<span style="color: ', color_warning, '">', new_notification, '</span>'))
@@ -456,7 +456,7 @@ show_log_console <- function(
         if (console_message) message_console(m$message, level = "ERROR", error_text = paste0(prefix, "ERROR"), color_error = color_error)
         ### Get message
         if (!all(m$message %in% c("\r", "\n", ""))){
-          new_notification <- paste0("<b>[", prefix, "ERROR]</b> <i>", format(Sys.time(), "%d-%m-%Y %X"), "</i> — ", m$message)
+          new_notification <- paste0("<b>[", prefix, "ERROR]</b> <i>", format(Sys.time(), "%d-%m-%Y %X"), "</i> - ", m$message)
           current_notifications <- notifications()
           if (new_first) current_notifications <- c(paste0('<span style="color: ', color_warning, '">', new_notification, '</span>'), current_notifications)
           else current_notifications <- c(current_notifications, paste0('<span style="color: ', color_warning, '">', new_notification, '</span>'))
@@ -517,6 +517,8 @@ show_log_console <- function(
 #'
 #' @examples
 #' NULL
+#' 
+#' @importFrom insight print_color
 #'
 #' @export
 #'
@@ -538,7 +540,7 @@ message_console <- function(msg,
                        level
   )
   # Create message
-  msg <- if(!(msg %in% c("\r", "\n", ""))){ paste0("[", level_text, "] ", format(Sys.time(), "%d-%m-%Y %X"), " — ", msg)}
+  msg <- if(!(msg %in% c("\r", "\n", ""))){ paste0("[", level_text, "] ", format(Sys.time(), "%d-%m-%Y %X"), " - ", msg)}
   # Show custom message in console depending on message type
   switch(toupper(level),
          "INFO" = message(print_color(msg, color_info)),

@@ -7,11 +7,11 @@
 countPattern(dataSE, pattern, level = NULL)
 }
 \arguments{
+\item{dataSE}{A \code{SummarizedExperiment}}
+
 \item{pattern}{A \code{character(1)}, pattern to count}
 
 \item{level}{Dataset level}
-
-\item{data}{A \code{SummarizedExperiment}}
 }
 \value{
 A \code{numeric(1)}

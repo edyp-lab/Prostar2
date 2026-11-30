@@ -47,7 +47,7 @@ Perform normalization for peptides
 }
 \examples{
 data(subR25pept, package = "DaparToolshed")
-normalizationPept(subR25prot,
+normalizationPept(subR25pept,
                   method = "GlobalQuantileAlignment")
 
 }
