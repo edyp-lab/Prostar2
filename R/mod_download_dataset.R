@@ -116,7 +116,8 @@ download_dataset_server <- function(
         div(style = "display: inline-block; margin-left: 10px;",
             uiOutput(ns("dl_raw"))
         ),
-        p("Please be patient after clicking the button, as the file may need some time to be created.")
+        p("Please be patient after clicking the button, as the file may need some time to be created."),
+        uiOutput(ns("da_section"))
       )
     })
     
@@ -246,6 +247,42 @@ download_dataset_server <- function(
           error = function(e) e
         )
         file.copy(from = rv$export_file_qf, to = file)
+      }
+    )
+    
+    
+    ## DA results -----
+    output$da_section <- renderUI({
+      req(rv$data_save)
+      req(!is.null(DaparToolshed::DifferentialAnalysis(rv$data_save[[length(rv$data_save)]])))
+      req(!is.null(get_param_history(rv$data_save, "Comparison")))
+      
+      div(style = "margin-top: 15px;",
+          span(style = "font-weight: 600; font-size: 1.1em;",
+               paste0("Differential analysis (", get_param_history(rv$data_save, "Comparison"), ")")),
+          div(style = "margin-top: 6px;",
+              downloadButton(ns("downloadDataPairwise"),
+                             "xlsx (selected comparison)",
+                             class = actionBtnClass)
+          )
+      )
+    })
+    
+    output$downloadDataPairwise <- downloadHandler(
+      filename = function() {
+        paste0("anaDiff_", get_param_history(rv$data_save, "Comparison"), ".xlsx")
+      },
+      content = function(fname) {
+        shiny::withProgress(message = "Builds pairwise comparison file", {
+          shiny::incProgress(0.5)
+          Pval_table <- DaparToolshed::DifferentialAnalysis(rv$data_save[[length(rv$data_save)]])
+          
+          wb <- build_pairwise_comparison_workbook(
+            pval_table = Pval_table,
+            comparison = get_param_history(rv$data_save, "Comparison")
+          )
+          openxlsx::saveWorkbook(wb, file = fname, overwrite = TRUE)
+        })
       }
     )
     

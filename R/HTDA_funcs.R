@@ -199,7 +199,7 @@ hypothesisTestProt <- function(data,
   # History
   history <- Prostar2::Add2History(history, "HypothesisTest", "HypothesisTest", "method", method)
   history <- Prostar2::Add2History(history, "HypothesisTest", "HypothesisTest", "design", design)
-  history <- Prostar2::Add2History(history, "HypothesisTest", "HypothesisTest", "thlogFC", as.numeric(logFC_thr))
+  history <- Prostar2::Add2History(history, "HypothesisTest", "HypothesisTest", "Fold-change threshold", as.numeric(logFC_thr))
   if (method == "ttests") {
     history <- Prostar2::Add2History(history, "HypothesisTest", "HypothesisTest", "ttestOptions", ttest_type)
   }
@@ -900,10 +900,13 @@ build_pairwise_comparison_workbook <- function(pval_table,
 #' @description Do what has to be done at the end of the FDR sub-step of the 
 #' PipelineProtein
 #'
+#' @param data A `QFeatures`
 #' @param history The history
 #' @param thpval A `numeric(1)`, the pval threshold
 #' @param FDR A `numeric(1)`, the FDR
 #' @param nbSignif A `numeric(1)`, the number of significant proteins
+#' @param pvalTable A `data.frame` containing the p-values, adjusted p-values 
+#' and logFC
 #' 
 #' @return A list containing the history
 #'
@@ -912,17 +915,25 @@ build_pairwise_comparison_workbook <- function(pval_table,
 #'
 #' @export
 #'
-fdrProt <- function(history,
-                       thpval,
-                       FDR,
-                       nbSignif){
+fdrProt <- function(data, 
+                    history,
+                    thpval,
+                    FDR,
+                    nbSignif,
+                    pvalTable){
+  if (!inherits(data, "QFeatures")) {
+    stop("'data' must be of class QFeatures")
+  }
+  
   if (is.null(history)){
     history <- MagellanNTK::InitializeHistory()
   }
   
-  history <- Prostar2::Add2History(history, 'DA', 'FDR', 'th pval', thpval)
+  history <- Prostar2::Add2History(history, 'DA', 'FDR', 'P-value threshold', thpval)
   history <- Prostar2::Add2History(history, 'DA', 'FDR', '% FDR', round(100 * FDR, digits = 2))
   history <- Prostar2::Add2History(history, 'DA', 'FDR', 'Nb significant', nbSignif)
   
-  return(list(history = history))
+  DaparToolshed::DifferentialAnalysis(data[[length(data)]]) <- pvalTable
+  
+  return(list(history = history, data = data))
 }

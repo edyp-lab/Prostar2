@@ -60,7 +60,6 @@ GetHistory <- function(dataIn, x){
   }
 
 
-
 #' @title Initialize the history
 #'
 #' @description This function initializes the history.
@@ -82,6 +81,48 @@ InitializeHistory <- function() {
   return(history)
 }
 
+
+#' @title Get parameter from history
+#'
+#' @description Get a parameter value from the history
+#' 
+#' @param data A `QFeatures`
+#' @param name A `character(1)`, the name of the parameter
+#' @param i A `numeric(1)`, the index of the `SummarizedExperiment` from which
+#' the parameter must be found. By default, the latest
+#'
+#' @return The value of the parameter if available in the history (NULL if not)
+#'
+#' @examples
+#' NULL
+#' 
+#' @export
+#' 
+get_param_history <- function(data,
+                              name,
+                              i = NULL) {
+  if (!inherits(data, "QFeatures")) {
+    stop("'data' must be of class QFeatures")
+  }
+  
+  if (is.null(i)) {
+    i <- length(data)
+  }
+  
+  ph <- DaparToolshed::paramshistory(data[[i]])
+  if (is.null(ph) || nrow(ph) == 0) {
+    return(NULL)
+  }
+  
+  # Value of the row whose "Parameter" column equals `name` (NULL if absent).
+  # If several rows match, the last one (most recent) is used.
+  v <- as.character(ph$Value[ph$Parameter == name])
+  if (length(v) == 0) {
+    return(NULL)
+  } else { 
+    return(v[length(v)])
+  }
+}
 
 
 #' @title Loads packages

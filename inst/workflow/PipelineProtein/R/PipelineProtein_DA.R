@@ -823,10 +823,7 @@ PipelineProtein_DA_server <- function(
               uiOutput(ns("FDR_tooltipInfo_UI"))
             )
           ),
-          downloadButton(ns("FDR_download_SelectedItems_UI"),
-            "Selected final results (Excel file)",
-            class = "btn-info"
-          ),
+          uiOutput(ns("FDR_download_SelectedItems_button_UI")),
           DT::DTOutput(ns("FDR_selectedItems_UI")),
           br()
         )
@@ -1027,6 +1024,17 @@ PipelineProtein_DA_server <- function(
         openxlsx::saveWorkbook(wb, file = fname, overwrite = TRUE)
       }
     )
+    
+    output$FDR_download_SelectedItems_button_UI <- renderUI({
+      req(rv$dataIn)
+      
+      widget <- downloadButton(ns("FDR_download_SelectedItems_UI"),
+                               "Selected final results (Excel file)",
+                               class = "btn-info"
+      )
+      
+      MagellanNTK::toggleWidget(widget, rv$steps.enabled["FDR"])
+    })
 
     # Compute FDR
     Get_FDR <- reactive({
@@ -1079,12 +1087,15 @@ PipelineProtein_DA_server <- function(
 
           # Perform FDR sub-step
           result <- fdrProt(
+            data = rv$dataIn,
             history = rv.custom$history,
             thpval = rv.custom$thpval,
             FDR = Get_FDR(),
-            nbSignif = Get_Nb_Significant()
+            nbSignif = Get_Nb_Significant(),
+            pvalTable = Pval_table()
           )
           rv.custom$history <- result$history
+          rv$dataIn <- result$data
 
           # DO NOT MODIFY THE NEXT THREE LINES
           dataOut$trigger <- MagellanNTK::Timestamp()
@@ -1128,6 +1139,7 @@ PipelineProtein_DA_server <- function(
 
       Prostar2::download_dataset_ui(ns(paste0(id, "_createQuickLink")))
     })
+    
 
     ### btnEvent -----
     observeEvent(req(btnEvents()), ignoreInit = TRUE, ignoreNULL = TRUE, {
@@ -1152,7 +1164,7 @@ PipelineProtein_DA_server <- function(
           dataOut$trigger <- MagellanNTK::Timestamp()
           dataOut$value <- rv$dataIn
           rv$steps.status["Save"] <- MagellanNTK::stepStatus$VALIDATED
-
+          
           # Download (server)
           Prostar2::download_dataset_server(paste0(id, "_createQuickLink"), dataIn = reactive({
             dataOut$value

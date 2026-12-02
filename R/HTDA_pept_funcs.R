@@ -124,47 +124,7 @@ scenarioPept <- function(data,
     history <- MagellanNTK::InitializeHistory()
   }
 
-  res_pval_FC_stacked <- NULL
-  constratnames <- NULL
-  clusters <- NULL
-  res_pval_FC_complete <- NULL
-
-  # For Contrast
-  if (scenario == "Contrast") {
-    if (method == "ANOVA") {
-      anova.models <- DaparToolshed::applyAnovasOnProteins(data, length(data))
-      res_pval_FC <- DaparToolshed::testAnovaModels(anova.models, test = "TukeyNoMTC")
-    } else if (method == "Limma") {
-      res_pval_FC <- DaparToolshed::limmaCompleteTest(SummarizedExperiment::assay(data[[length(data)]]), DaparToolshed::design_qf(data), comp.type = "OnevsOne")
-    }
-
-    res_pval_FC_stacked$logFC <- data.frame(cond1_vs_cond2_logFC = unlist(res_pval_FC$logFC, use.names = FALSE))
-    res_pval_FC_stacked$P_Value <- data.frame(cond1_vs_cond2_pval = unlist(res_pval_FC$P_Value, use.names = FALSE))
-    constratnames <- sub("_logFC$", "", colnames(res_pval_FC$logFC))
-
-    # For Cluster
-  } else if (scenario == "Cluster") {
-    if (method == "ANOVA") {
-      anova.models <- DaparToolshed::applyAnovasOnProteins(data, length(data))
-      res_pval_FC <- DaparToolshed::testAnovaModels(anova.models, test = "Omnibus")
-    } else if (method == "Limma") {
-      res_pval_FC <- DaparToolshed::limmaCompleteTest(SummarizedExperiment::assay(data[[length(data)]]), DaparToolshed::design_qf(data), comp.type = "anova1way")
-    }
-
-    clusters <- rep("-", nrow(data[[length(data)]]))
-
-    # For Aggregation
-  } else if (scenario == "Aggregation") {
-    if (method == "ANOVA") {
-      anova.models <- DaparToolshed::applyAnovasOnProteins(data, length(data))
-      res_pval_FC <- DaparToolshed::testAnovaModels(anova.models, test = "TukeyNoMTC")
-    } else if (method == "Limma") {
-      res_pval_FC <- DaparToolshed::limmaCompleteTest(SummarizedExperiment::assay(data[[length(data)]]), DaparToolshed::design_qf(data), comp.type = "OnevsOne")
-    }
-  }
-
-  history <- Prostar2::Add2History(history, "DifferentialAnalysis", "Scenario", "Scenario", scenario)
-  history <- Prostar2::Add2History(history, "DifferentialAnalysis", "Scenario", "Method", method)
+  XXX
 
   return(list(
     history = history,
@@ -516,6 +476,7 @@ hypothesisTestPeptContrast <- function(data,
   DaparToolshed::HypothesisTest(push_pval_data) <- as.data.frame(cbind(res_pval$logFC, res_pval$P_Value))
   
   hist_args["Fold-change threshold"] <- thlogFC
+  hist_args["Comparison"] <- comparison
   SummaryDT <- data.frame(
     comparison = "-",
     query = "-",
@@ -593,6 +554,7 @@ hypothesisTestPeptCluster <- function(data,
   comparison <- "omnibus_cluster"
   rowdatacolname <- plainRowDataCols(data[[length(data)]])
   
+  hist_args["Comparison"] <- comparison
   for (nm in names(hist_args)) {
     history <- Prostar2::Add2History(
       history, "DifferentialAnalysis",
@@ -657,6 +619,7 @@ hypothesisTestPeptAggregation <- function(data,
   comparison <- "aggregated"
   rowdatacolname <- plainRowDataCols(data[[length(data)]])
   
+  hist_args["Comparison"] <- comparison
   for (nm in names(hist_args)) {
     history <- Prostar2::Add2History(
       history, "DifferentialAnalysis",
@@ -1637,7 +1600,7 @@ FDRPeptCluster <- function(data,
   DaparToolshed::DifferentialAnalysis(data[[length(data)]]) <- pvalTable
   SummarizedExperiment::rowData(data[[length(data)]])$Clusters <- cluster
   
-  history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'FDRcontrol', 'FDR_Threshold', thpval)
+  history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'FDRcontrol', 'P-value threshold', thpval)
   
   return(list(history = history,
               data = data))
@@ -1678,7 +1641,7 @@ FDRPeptAggregation <- function(data,
   
   DaparToolshed::DifferentialAnalysis(data[[length(data)]]) <- cbind(pvalTable, resComp$logFC, resComp$P_Value)
   
-  history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'FDRcontrol', 'FDR_Threshold', thpval)
+  history <- Prostar2::Add2History(history, 'DifferentialAnalysis', 'FDRcontrol', 'P-value threshold', thpval)
   
   return(list(history = history,
               data = data))

@@ -920,7 +920,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
         shiny::withProgress(message = paste0("Performing fine tuning", id), {
           shiny::incProgress(0.5)
           # Perform fine tuning sub-step
-          browser()
+          #browser()
           if (rv.widgets$Scenario_choice == "Contrast"){
             result <- fineTuningPeptContrast(history = rv.custom$history,
                                              #pval = rv.custom$res_pval_tmp,
@@ -1807,7 +1807,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
           dataOut$trigger <- MagellanNTK::Timestamp()
           dataOut$value <- rv$dataIn
           rv$steps.status['Save'] <- MagellanNTK::stepStatus$VALIDATED
-          
+          #browser()
           # Download (server)
           Prostar2::download_dataset_server(paste0(id, '_createQuickLink'), dataIn = reactive({dataOut$value}))
           shiny::incProgress(1)

@@ -4,9 +4,11 @@
 \alias{fdrProt}
 \title{PipelineProtein FDR sub-step}
 \usage{
-fdrProt(history, thpval, FDR, nbSignif)
+fdrProt(data, history, thpval, FDR, nbSignif, pvalTable)
 }
 \arguments{
+\item{data}{A \code{QFeatures}}
+
 \item{history}{The history}
 
 \item{thpval}{A \code{numeric(1)}, the pval threshold}
@@ -14,6 +16,9 @@ fdrProt(history, thpval, FDR, nbSignif)
 \item{FDR}{A \code{numeric(1)}, the FDR}
 
 \item{nbSignif}{A \code{numeric(1)}, the number of significant proteins}
+
+\item{pvalTable}{A \code{data.frame} containing the p-values, adjusted p-values
+and logFC}
 }
 \value{
 A list containing the history
