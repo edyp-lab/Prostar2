@@ -29,6 +29,28 @@ make_qf_dl <- function(analysis = NULL) {
   qf
 }
 
+make_qf_dl2 <- function(analysis = NULL, n_assays = 1) {
+  make_se <- function() {
+    SummarizedExperiment::SummarizedExperiment(
+      assays = list(counts = matrix(
+        1:4, 2, dimnames = list(c("f1", "f2"), c("S1", "S2"))
+      ))
+    )
+  }
+  
+  se_list <- stats::setNames(
+    lapply(seq_len(n_assays), function(i) make_se()),
+    paste0("a", seq_len(n_assays))
+  )
+  
+  qf <- QFeatures::QFeatures(
+    se_list,
+    colData = S4Vectors::DataFrame(row.names = c("S1", "S2"))
+  )
+  if (!is.null(analysis)) qf@metadata$analysis <- list(analysis = analysis)
+  qf
+}
+
 # Runs the module server. `expr` is captured lazily so that the module's
 # internal objects (rv, output, session) are visible inside it.
 with_dl_server <- function(expr, ...) {
@@ -258,6 +280,8 @@ test_that("the xlsx download gives the dataset to writeExcel and returns its fil
   with_dl_server(
     {
       session$flushReact()
+      # simulate the default state of the checkboxes: all assays ticked
+      session$setInputs(selected_assays = names(qf))
       path <- output$downloadDataExcel
       
       expect_true(file.exists(path))
@@ -272,16 +296,18 @@ test_that("the xlsx download gives the dataset to writeExcel and returns its fil
 test_that("the xlsx export is built in a temporary file, not in the output file", {
   skip_if_no_dl_deps()
   cap <- new.env(); mock_write_excel(cap)
+  qf <- make_qf_dl()
   
   with_dl_server(
     {
       session$flushReact()
+      session$setInputs(selected_assays = names(qf))
       path <- output$downloadDataExcel
       
       expect_false(identical(cap$filename, path))
       expect_identical(rv$export_file_xlsx, cap$filename)
     },
-    dataIn = shiny::reactive(make_qf_dl())
+    dataIn = shiny::reactive(qf)
   )
 })
 
@@ -305,15 +331,50 @@ test_that("the xlsx download fails when writeExcel fails", {
     writeExcel = function(...) stop("cannot write"),
     .package = "DaparToolshed"
   )
+  qf <- make_qf_dl()
   
   with_dl_server(
     {
       session$flushReact()
+      session$setInputs(selected_assays = names(qf))
       # tryCatch() stores the error in rv$export_file_xlsx, then file.copy()
       # fails on it: the error is not reported to the user
       expect_error(output$downloadDataExcel)
       expect_s3_class(rv$export_file_xlsx, "error")
     },
-    dataIn = shiny::reactive(make_qf_dl())
+    dataIn = shiny::reactive(qf)
+  )
+})
+
+test_that("the xlsx download is refused when no assay is selected", {
+  skip_if_no_dl_deps()
+  cap <- new.env(); mock_write_excel(cap)
+  
+  with_dl_server(
+    {
+      session$flushReact()
+      session$setInputs(selected_assays = character(0))
+      
+      expect_error(output$downloadDataExcel, "Select at least one assay")
+      expect_null(cap$obj)   # writeExcel was never called
+    },
+    dataIn = shiny::reactive(make_qf_dl2())
+  )
+})
+
+test_that("the xlsx download exports all assays when all are selected", {
+  skip_if_no_dl_deps()
+  cap <- new.env(); mock_write_excel(cap)
+  qf <- make_qf_dl2(n_assays = 2)
+  
+  with_dl_server(
+    {
+      session$flushReact()
+      session$setInputs(selected_assays = names(qf))
+      output$downloadDataExcel
+      
+      expect_identical(cap$obj, qf)
+    },
+    dataIn = shiny::reactive(qf)
   )
 })

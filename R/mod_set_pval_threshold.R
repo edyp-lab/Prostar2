@@ -77,7 +77,7 @@ mod_set_pval_threshold_server <- function(
   
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
-    
+    rv.widgets <- NULL
     core <- paste0(
       MagellanNTK::Get_Code_Declare_widgets(names(widgets.default.values)),
       MagellanNTK::Get_Code_for_ObserveEvent_widgets(names(widgets.default.values)),

@@ -40,6 +40,7 @@ NULL
 download_dataset_ui <- function(id) {
   ns <- NS(id)
   tagList(
+    shinyjs::useShinyjs(),
     div(style = "background: #ffffff; border: 1px solid #dddddd; border-radius: 6px;
                  padding: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin: 25px;",
         h3('Download dataset'),
@@ -76,29 +77,93 @@ download_dataset_server <- function(
       p('No dataset available')
     })
     
+    # Names of the available assays
+    all_assays <- reactive({
+      req(rv$data_save)
+      names(rv$data_save)
+    })
+    
     output$buttons_ui <- renderUI({
       req(rv$data_save)
       tagList(
-        p("Please be patient after clicking the button, as the file may need some time to be created."),
-      div(style = "display: inline-block;",
-        uiOutput(ns("dl_xl"))
-      ),
-      div(style = "display: inline-block; margin-left: 10px;",
-        uiOutput(ns("dl_raw"))
+        # Assay selection (only relevant for xlsx export)
+        if ("xlsx" %in% extension) {
+          tagList(
+            div(style = "display: flex; align-items: center; gap: 8px; margin-bottom: 15px;",
+                span(style = "font-weight: 600; font-size: 1.1em;",
+                     "Assays to export (Excel):"),
+                actionButton(ns("select_all"), "Select all",
+                             class = "btn-xs",
+                             style = "padding: 1px 8px; font-size: 0.8em;"),
+                actionButton(ns("deselect_all"), "Deselect all",
+                             class = "btn-xs",
+                             style = "padding: 1px 8px; font-size: 0.8em;")
+            ),
+            checkboxGroupInput(
+              ns("selected_assays"),
+              label = NULL,
+              choices = all_assays(),
+              selected = all_assays(),
+              inline = FALSE,
+              width = "100%"
+            ),
+            uiOutput(ns("no_assay_msg"))
+          )
+        },
+        div(style = "display: inline-block;",
+            uiOutput(ns("dl_xl"))
+        ),
+        div(style = "display: inline-block; margin-left: 10px;",
+            uiOutput(ns("dl_raw"))
+        ),
+        p("Please be patient after clicking the button, as the file may need some time to be created.")
       )
-      )
-
     })
+    
     # nocov start
     observeEvent(req(dataIn()), ignoreNULL = TRUE, ignoreInit = FALSE,{
       rv$data_save <- dataIn()
     })
     # nocov end
+    
+    # Assay select all/none
+    observeEvent(input$select_all, {
+      updateCheckboxGroupInput(session, "selected_assays",
+                               selected = all_assays())
+    })
+    
+    observeEvent(input$deselect_all, {
+      updateCheckboxGroupInput(session, "selected_assays",
+                               selected = character(0))
+    })
+    
+    # TRUE if at least one assay is selected
+    has_selection <- reactive({
+      length(input$selected_assays) > 0
+    })
+    
+    output$no_assay_msg <- renderUI({
+      if (!has_selection()) {
+        div(style = "color: #b94a48; margin-bottom: 10px;",
+            icon("triangle-exclamation"),
+            "Please select at least one assay to export to Excel.")
+      }
+    })
+    
+    # Disable / enable the Excel download button
+    observe({
+      req("xlsx" %in% extension)
+      req(rv$data_save)
+      if (has_selection()) {
+        shinyjs::enable("downloadDataExcel")
+      } else {
+        shinyjs::disable("downloadDataExcel")
+      }
+    })
+    
     ## Save as .xlsx -----
     output$dl_xl <- renderUI({
       req("xlsx" %in% extension)
-      #req(rv$export_file_xlsx)
-      
       
       do.call(
         paste0("download", 'Button'),
@@ -112,7 +177,6 @@ download_dataset_server <- function(
     
     output$downloadDataExcel <- downloadHandler(
       filename = function() {
-        #paste("data-", Sys.Date(), ".xlsx", sep = "")
         tmpname <- rv$data_save@metadata$analysis$analysis
         if(is.null(tmpname) || (tmpname == "")){ 
           analysis_name <- "myDataset"
@@ -122,11 +186,17 @@ download_dataset_server <- function(
         paste0(analysis_name, ".xlsx")
       },
       content = function(file) {
+        # Safety net: never build the file if nothing is selected
+        validate(need(has_selection(),
+                      "Select at least one assay to export."))
+        
         rv$export_file_xlsx <- tryCatch({
           shiny::withProgress(message = paste0("Builds Excel file", id), {
             shiny::incProgress(0.5)
             out.xlsx <- tempfile(fileext = ".xlsx")
-            DaparToolshed::writeExcel(obj = rv$data_save, filename = out.xlsx)
+            # Keep only the selected assays
+            obj <- rv$data_save[, , input$selected_assays]
+            DaparToolshed::writeExcel(obj = obj, filename = out.xlsx, tagNoColor = c("Quantified", "Quant. by direct id"))
             out.xlsx
           })
         },
@@ -141,8 +211,6 @@ download_dataset_server <- function(
     ## Save as .qf -----
     output$dl_raw <- renderUI({
       req("qf" %in% extension)
-      #req(rv$export_file_qf)
-      
       
       do.call(
         paste0("download", 'Button'),

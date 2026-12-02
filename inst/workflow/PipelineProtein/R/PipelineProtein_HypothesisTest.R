@@ -285,6 +285,7 @@ PipelineProtein_HypothesisTest_server <- function(
     #### _content -----
     # Txt if limma cannot be applied
     output$HypothesisTest_warning_conditions_ui <- renderUI({
+      req(rv.custom$enable_Limma)
       req(!rv.custom$enable_Limma)
       tagList(
         tags$p("Info: Limma has been disabled because the design of your dataset:"),

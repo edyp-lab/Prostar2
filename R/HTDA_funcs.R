@@ -463,6 +463,8 @@ get_calibration_method <- function(calibration_method,
 #' 
 #' @return A `list` containing the history
 #'
+#' @importFrom cp4p calibration.plot
+#'
 #' @examples
 #' NULL
 #'

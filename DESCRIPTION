@@ -1,8 +1,8 @@
 Package: Prostar2
 Type: Package
 Title: Prostar 2
-Version: 0.99.35
-Date: 2026-11-27
+Version: 0.99.36
+Date: 2026-12-01
 Authors@R: c(
     person("Prostar2 Package Maintainer",
     email = "prostar-proteomics@cea.fr", role = c("cre")),
