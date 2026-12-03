@@ -39,11 +39,13 @@ Prostar2 <- function(
   convert.path <- unlist(strsplit(convert.name, '_'))[1]
   convert.path <- system.file(paste0("workflow/", convert.path), package = "Prostar2")
   
+  css <- file.path(system.file("app/www", package = "Prostar2"), "Prostar2.css")
   
   MagellanNTK::MagellanNTK(
     obj = NULL,
     workflow.path = wf.path,
     workflow.name = wf.name,
-    convert.path = convert.path
+    convert.path = convert.path,
+    addCSS = css
   )
 }
