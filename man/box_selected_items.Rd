@@ -7,24 +7,27 @@
 box_selected_items(data, pval_table, thpval, thlogfc, pushed)
 }
 \arguments{
-\item{data}{A \code{SummarizedExperiment}}
+\item{data}{A \code{SummarizedExperiment}.}
 
-\item{pval_table}{A \code{data.frame} containing the p-values, adjusted p-values
-and logFC}
+\item{pval_table}{A \code{data.frame} with (at least) the columns \code{P_Value} and
+\code{logFC} (see \code{\link[=count_selected_prot]{count_selected_prot()}}).}
 
-\item{thpval}{A \code{numeric(1)}, the p-value threshold}
+\item{thpval}{A \code{numeric(1)}, the p-value threshold on the \code{-log10} scale.}
 
-\item{thlogfc}{A \code{numeric(1)}, the logFC threshold}
+\item{thlogfc}{A \code{numeric(1)}, the logFC threshold.}
 
-\item{pushed}{A \code{numeric(1)} the number of pushed proteins}
+\item{pushed}{A \code{numeric(1)}, the number of pushed proteins.}
 }
 \value{
-UI for the selected items box
+A \code{shiny.tag.list}, the UI of the box.
 }
 \description{
-Selected items box
+Builds the UI box summarising the number of proteins
+selected.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+tab <- data.frame(P_Value = c(0.001, 0.2), logFC = c(2, 3))
+box_selected_items(subR25prot[[1]], tab, thpval = 1.3, thlogfc = 1, pushed = 0)
 
 }

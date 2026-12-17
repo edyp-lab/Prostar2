@@ -2,20 +2,23 @@
 % Please edit documentation in R/utils.R
 \name{BuildColorStyles}
 \alias{BuildColorStyles}
-\title{xxxx}
+\title{Build color styles}
 \usage{
 BuildColorStyles(typeDataset)
 }
 \arguments{
-\item{typeDataset}{xx}
+\item{typeDataset}{The type (level) of the dataset, as returned by
+\code{\link[DaparToolshed:typeDataset]{DaparToolshed::typeDataset()}}.}
 }
 \value{
-NA
+A named \code{character} vector: the colors, named by metacell tag.
 }
 \description{
-xxxx
+Builds the colors associated with each metacell tag of a
+dataset type.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+BuildColorStyles(DaparToolshed::typeDataset(subR25prot[[1]]))
 
 }

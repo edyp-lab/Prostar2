@@ -101,7 +101,7 @@ PipelinePeptideSC_Normalization_server <- function(id,
     result_open_dataset = reactive({NULL}),
     
     tmp.dataset = NULL,
-    history = MagellanNTK::InitializeHistory(),
+    history = Prostar2::InitializeHistory(),
     selectProt = reactive({NULL})
     )
   

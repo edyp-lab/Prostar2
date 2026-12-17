@@ -104,7 +104,7 @@ PipelinePeptide_DifferentialAnalysis_server <- function(id,
   
   # Default values for reactive values
   rv.custom.default.values <- list(
-    history = MagellanNTK::InitializeHistory(),
+    history = Prostar2::InitializeHistory(),
     
     logFC_onevsone = NULL,
     logFC_onevsall = NULL,

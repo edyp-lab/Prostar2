@@ -13,24 +13,35 @@ prepareQFsave(
 )
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}.}
 
-\item{i}{A \code{numeric(1)}, SE to work on}
+\item{i}{A \code{numeric(1)} (index) or \code{character(1)} (name) identifying the
+assay to work on. Defaults to the last assay.}
 
-\item{history}{A \code{data.frame}, contains the history to add to
-the designated SE}
+\item{history}{A \code{data.frame}, the history to append to the parameters
+history of the selected assay.}
 
-\item{namePipeline}{A \code{character(1)}, the pipeline type}
+\item{namePipeline}{A \code{character(1)}, the pipeline type. Stored in
+\code{metadata(data)$name.pipeline}. Defaults to \code{"PipelineProtein"}.}
 
-\item{SEname}{A \code{character(1)}, name to give to the designated SE}
+\item{SEname}{A \code{character(1)} or \code{NULL}, the new name of the selected
+assay. If \code{NULL} (default), the assay is not renamed. Must not be used by
+another assay.}
 }
 \value{
-A \code{QFeatures}
+The updated \code{QFeatures}.
 }
 \description{
-Do the necessary steps at the end of a process
+Performs the necessary steps at the end of a process: stores
+the pipeline name in the metadata of the \code{QFeatures}, appends \code{history} to
+the parameters history of the selected assay and, optionally, renames that
+assay.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+history <- InitializeHistory()
+
+prepareQFsave(subR25prot, history = history,
+              namePipeline = "PipelineProtein", SEname = "Filtered")
 
 }

@@ -7,24 +7,32 @@
 pvalCalibrationProt(history, calibmet, pi0, h1concent, unifunder)
 }
 \arguments{
-\item{history}{The history}
+\item{history}{A \code{data.frame}, the processing history. If \code{NULL}
+(default), a new history is initialised.}
 
-\item{calibmet}{A \code{character(1)}, the calibration method}
+\item{calibmet}{The calibration method, as returned by
+\code{\link[=get_calibration_method]{get_calibration_method()}}: \code{1} (Benjamini-Hochberg), another number
+(user-defined pi0) or a method name.}
 
-\item{pi0}{A \code{numeric(1)}, the pi0}
+\item{pi0}{A \code{numeric(1)} between 0 and 1, the proportion of non-DA
+proteins. \code{NULL} to skip.}
 
-\item{h1concent}{The h1 concentration}
+\item{h1concent}{A \code{numeric(1)} between 0 and 1, the concentration of DA
+proteins. \code{NULL} to skip.}
 
-\item{unifunder}{The Uniformity underestimation}
+\item{unifunder}{A \code{numeric(1)}, the uniformity underestimation. \code{NULL}
+to skip.}
 }
 \value{
-A \code{list} containing the history
+A \code{list} containing the updated history.
 }
 \description{
-Do what has to be done at the end of the p-value calibration
-sub-step of the PipelineProtein
+Does what has to be done at the end of the p-value calibration
+sub-step of the PipelineProtein: records the calibration parameters in the
+history.
 }
 \examples{
-NULL
+pvalCalibrationProt(NULL, "abh", pi0 = 0.8, h1concent = 0.2,
+                    unifunder = 0.1)
 
 }

@@ -94,7 +94,7 @@ PipelineProtein_HypothesisTest_server <- function(
 
   # Default values for reactive values
   rv.custom.default.values <- list(
-    history = MagellanNTK::InitializeHistory(),
+    history = Prostar2::InitializeHistory(),
     logFC_onevsone = NULL,
     logFC_onevsall = NULL,
     containsNA = FALSE,
@@ -437,7 +437,7 @@ PipelineProtein_HypothesisTest_server <- function(
       } else {
         shiny::withProgress(message = "Computing Hypothesis Test", {
           shiny::incProgress(0.5)
-          
+
           # Perform hypothesis test sub-step
           result <- hypothesisTestProt(
             data = rv$dataIn,

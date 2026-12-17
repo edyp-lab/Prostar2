@@ -7,17 +7,29 @@
 readFileConvert(file, sheet = NULL)
 }
 \arguments{
-\item{file}{The object from a fileInput widget}
+\item{file}{A one-row \code{data.frame} as returned by \code{\link[shiny:fileInput]{shiny::fileInput()}},
+with (at least) the columns \code{name} and \code{datapath}.}
 
-\item{sheet}{The name of the sheet if the dataset is an excel}
+\item{sheet}{A \code{character(1)} or \code{numeric(1)}, the sheet to read when the
+file is an Excel file. Ignored otherwise.}
 }
 \value{
-The dataset
+A \code{data.frame}, or \code{NULL} if the file could not be read.
 }
 \description{
-Read a file uploaded
+Reads a file uploaded through a \code{fileInput} widget. Supported
+formats are \code{.txt} and \code{.tsv} (tab-separated), \code{.csv} (semicolon-separated)
+and Excel files (\code{.xls}, \code{.xlsx}). In the returned dataset, dots and
+whitespace in column names are replaced by underscores.
+
+Errors are reported to the user with \code{\link[shinyjs:info]{shinyjs::info()}} and \code{NULL} is
+returned. Warnings are collected and shown in a single message, and do not
+prevent the file from being read.
 }
 \examples{
-NULL
+f <- tempfile(fileext = ".csv")
+write.table(data.frame(a.b = 1:2, `c d` = c("x", "y"), check.names = FALSE),
+            f, sep = ";", row.names = FALSE)
+readFileConvert(list(name = basename(f), datapath = f))
 
 }

@@ -28,7 +28,7 @@ make_qf_imp <- function() {
   QFeatures::QFeatures(list(prot = se), colData = coldata)
 }
 
-# Mocks Prostar2::Add2History() and MagellanNTK::InitializeHistory().
+# Mocks Prostar2::Add2History() and Prostar2::InitializeHistory().
 #   cap$calls : arguments of every Add2History() call (without the history)
 #   cap$first : list(history) received by the first Add2History() call
 #   cap$init  : TRUE if InitializeHistory() was called

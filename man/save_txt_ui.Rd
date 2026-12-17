@@ -7,10 +7,11 @@
 save_txt_ui()
 }
 \value{
-The corresponding HTML
+A \code{shiny.tag}, the corresponding HTML.
 }
 \description{
-The UI for the text and its appearance in each save
+Builds the information box displayed at the "Save" step of a
+process.
 }
 \examples{
 save_txt_ui()

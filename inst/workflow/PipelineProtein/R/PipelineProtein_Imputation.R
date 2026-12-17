@@ -98,7 +98,7 @@ PipelineProtein_Imputation_server <- function(
 
   # Default values for reactive values
   rv.custom.default.values <- list(
-    history = MagellanNTK::InitializeHistory(),
+    history = Prostar2::InitializeHistory(),
     dataIn1 = NULL,
     dataIn2 = NULL,
     POVImputation_SummaryDT = data.frame(

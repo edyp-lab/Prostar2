@@ -7,24 +7,29 @@
 Add2History(history, step, substep, param.name, value)
 }
 \arguments{
-\item{history}{A \code{data.frame} corresponding to the current history.}
+\item{history}{A \code{data.frame} with 4 columns, the current history (see
+\code{\link[=InitializeHistory]{InitializeHistory()}}).}
 
-\item{step}{A \code{character(1)} corresponding to the process name.}
+\item{step}{A \code{character(1)}, the process name.}
 
-\item{substep}{A \code{character(1)} corresponding to the substep name.}
+\item{substep}{A \code{character(1)}, the substep name.}
 
-\item{param.name}{A \code{character(1)} corresponding to the parameter name.}
+\item{param.name}{A \code{character(1)}, the parameter name.}
 
-\item{value}{The value of the corresponding parameter.}
+\item{value}{The value of the parameter. It is stored as a single string:
+\code{NULL} or an empty vector becomes \code{NA}; a vector is collapsed with
+\code{", "}; a \code{list} is written as \code{"name=value, name2=value2"}.}
 }
 \value{
-A \code{data.frame} with one added row
+A \code{data.frame} with one added row.
 }
 \description{
-This function adds a row to the history.
+Adds one row (step, substep, parameter name and value) to the
+history.
 }
 \examples{
 history <- InitializeHistory()
-Add2History(history, "Example step", "First sub-step", "my param", "THE value")
+Add2History(history, "Example step", "First sub-step", "my param", "THE  value")
+Add2History(history, "Example step", "First sub-step", "indices", c(1, 5, 8))
 
 }

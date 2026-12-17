@@ -10,16 +10,18 @@ Extract_Value(
 )
 }
 \arguments{
-\item{value}{Value to extract}
+\item{value}{The value to coerce.}
 
-\item{expected_type}{Expected value class}
+\item{expected_type}{A \code{character(1)}, the expected class: one of
+\code{"numeric"}, \code{"character"}, \code{"logical"}, \code{"factor"} or \code{"integer"}.}
 }
 \value{
-The value with the correct class,
-or NA if the coercion is not possible
+The value with the expected class, or \code{NA} if the coercion is not
+possible.
 }
 \description{
-Extract value with the correct class
+Coerces a value to the expected class. Coercion warnings and
+errors are caught and give \code{NA}.
 }
 \examples{
 Extract_Value(1, "character")

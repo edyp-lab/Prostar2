@@ -7,10 +7,12 @@
 GetMECimputMet()
 }
 \value{
-A vector of character
+A named \code{character} vector. The names are the labels to display and
+the values are the method identifiers expected by \code{\link[=imputationProtMEC]{imputationProtMEC()}}.
 }
 \description{
 Get imputation methods for proteins for missing MEC
+(Missing in the Entire Condition).
 }
 \examples{
 GetMECimputMet()

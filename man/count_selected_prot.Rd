@@ -7,20 +7,24 @@
 count_selected_prot(pval_table, thpval, thlogfc)
 }
 \arguments{
-\item{pval_table}{A \code{data.frame} containing the p-values, adjusted p-values
-and logFC}
+\item{pval_table}{A \code{data.frame} with (at least) the columns \code{P_Value} and
+\code{logFC}.}
 
-\item{thpval}{A \code{numeric(1)}, the p-value threshold}
+\item{thpval}{A \code{numeric(1)}, the p-value threshold on the \code{-log10} scale
+(a protein is selected if \code{-log10(P_Value) >= thpval}), or \code{NULL}.}
 
-\item{thlogfc}{A \code{numeric(1)}, the logFC threshold}
+\item{thlogfc}{A \code{numeric(1)}, the logFC threshold (a protein is selected
+if \code{abs(logFC) >= thlogfc}), or \code{NULL}.}
 }
 \value{
-A \code{numeric(1)} containing the number of selected proteins
+A \code{numeric(1)}, the number of selected proteins.
 }
 \description{
-Count selected proteins
+Counts the proteins that pass the p-value and logFC
+thresholds. A threshold set to \code{NULL} is not applied.
 }
 \examples{
-NULL
+tab <- data.frame(P_Value = c(0.001, 0.2, 0.04), logFC = c(2, 3, 0.2))
+count_selected_prot(tab, thpval = 1.3, thlogfc = 1)
 
 }

@@ -101,7 +101,7 @@ PipelinePeptideSC_Imputation_server <- function(id,
   rv.custom.default.values <- list(
     result_open_dataset = reactive({NULL}),
     
-    history = MagellanNTK::InitializeHistory(),
+    history = Prostar2::InitializeHistory(),
     Pirat_dataformat = NULL,
     Pirat_showlog = FALSE
   )

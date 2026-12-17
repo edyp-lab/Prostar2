@@ -7,20 +7,23 @@
 get_param_history(data, name, i = NULL)
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}.}
 
-\item{name}{A \code{character(1)}, the name of the parameter}
+\item{name}{A \code{character(1)}, the name of the parameter.}
 
-\item{i}{A \code{numeric(1)}, the index of the \code{SummarizedExperiment} from which
-the parameter must be found. By default, the latest}
+\item{i}{A \code{numeric(1)} (index) or \code{character(1)} (name) identifying the
+assay whose history is searched. Defaults to the last assay.}
 }
 \value{
-The value of the parameter if available in the history (NULL if not)
+A \code{character(1)}, the value of the parameter (the most recent one
+if it appears several times in the history), or \code{NULL} if it is not in
+the history.
 }
 \description{
-Get a parameter value from the history
+Gets the value of a parameter from the history of an assay.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+get_param_history(subR25prot, "software")
 
 }

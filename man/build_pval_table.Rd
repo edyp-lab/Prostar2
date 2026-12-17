@@ -10,30 +10,47 @@ build_pval_table(
   thlogfc,
   thpval,
   calibration_method,
-  tooltip_info
+  tooltip_info = NULL
 )
 }
 \arguments{
-\item{data}{A \code{SummarizedExperiment}}
+\item{data}{A \code{SummarizedExperiment} containing the hypothesis test results.}
 
-\item{comparison}{A \code{character(1)}, the name of the comparison}
+\item{comparison}{A \code{character(1)}, the name of the comparison.}
 
-\item{thlogfc}{A \code{numeric(1)}, the logFC threshold}
+\item{thlogfc}{A \code{numeric(1)}, the logFC threshold.}
 
-\item{thpval}{A \code{numeric(1)}, the p-value threshold}
+\item{thpval}{A \code{numeric(1)}, the p-value threshold on the \code{-log10} scale.}
 
-\item{calibration_method}{A \code{character(1)}, the calibration method}
+\item{calibration_method}{The calibration method, as returned by
+\code{\link[=get_calibration_method]{get_calibration_method()}}.}
 
-\item{tooltip_info}{A \code{character()}, all selected tooltips}
+\item{tooltip_info}{A \code{character()}, the names of the \code{rowData} columns to
+add to the table as tooltips.}
 }
 \value{
-A \code{data.frame} containing the p-values and important informations
+A \code{data.frame} with the columns \code{id}, \code{logFC}, \code{P_Value},
+\code{Log_PValue}, \code{Adjusted_PValue} and \code{isDifferential} (all but \code{id}
+suffixed with \verb{ ([comparison])}), followed by the tooltip columns.
 }
 \description{
-Build the table containing the p-values and important
-informations
+Builds the table of the p-values and other information
+(logFC, adjusted p-values, differential status and tooltips) of a
+comparison. Pushed p-values (see \code{\link[=pushPvalues]{pushPvalues()}}) are excluded from the
+computation of the adjusted p-values, and the p-values of the proteins whose
+logFC is under the threshold are set to 1 before adjustment. The thresholds
+are applied to the unrounded logFC.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+idx <- which(is.na(SummarizedExperiment::assay(subR25prot[[length(subR25prot)]])))
+SummarizedExperiment::assay(subR25prot[[length(subR25prot)]])[idx] <- 0
+res <- hypothesisTestProt(subR25prot, method = "ttests", logFC_thr = 1,
+                          design = "OnevsOne", ttest_type = "Welch",
+                          swap = c(FALSE))
+df <- cbind(res$AllPairwiseComp$logFC, res$AllPairwiseComp$P_Value)
+DaparToolshed::HypothesisTest(subR25prot[[length(subR25prot)]]) <- as.data.frame(df)
+build_pval_table(subR25prot[[length(subR25prot)]], "25fmol_vs_10fmol", 
+                 thlogfc = 1, thpval = 1.3, calibration_method = 1)
 
 }

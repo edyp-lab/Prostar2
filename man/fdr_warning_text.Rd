@@ -7,18 +7,20 @@
 fdr_warning_text(fdr, n_significant)
 }
 \arguments{
-\item{fdr}{A \code{numeric(1)}, the FDR}
+\item{fdr}{A \code{numeric(1)} between 0 and 1, the FDR.}
 
-\item{n_significant}{A \code{numeric(1)}, the number of selected proteins}
+\item{n_significant}{A \code{numeric(1)}, the number of selected proteins.}
 }
 \value{
-Either \code{NULL}, or a \code{character(1)} issuing a warning
+\code{NULL} if at least one false discovery is expected, otherwise a
+\code{character(1)} with the warning.
 }
 \description{
-Warning text in case the number of selected proteins is too low
-compared to the FDR
+Builds a warning text in case the number of selected proteins
+is too low compared to the FDR (less than one false discovery expected).
 }
 \examples{
-NULL
+fdr_warning_text(0.01, 20)
+fdr_warning_text(0.05, 100)
 
 }

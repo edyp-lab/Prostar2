@@ -1,8 +1,10 @@
 #' @title Protein POV imputation methods
 #' 
 #' @description Get imputation methods for proteins for missing POV
-#' 
-#' @return A vector of character
+#' (Partially Observed Values).
+#'
+#' @return A named `character` vector. The names are the labels to display and 
+#' the values are the method identifiers expected by [imputationProtPOV()].
 #' 
 #' @examples 
 #' GetPOVimputMet()
@@ -18,8 +20,10 @@ GetPOVimputMet <- function(){
 #' @title Protein MEC imputation methods
 #' 
 #' @description Get imputation methods for proteins for missing MEC
-#' 
-#' @return A vector of character
+#' (Missing in the Entire Condition).
+#'
+#' @return A named `character` vector. The names are the labels to display and 
+#' the values are the method identifiers expected by [imputationProtMEC()].
 #' 
 #' @examples 
 #' GetMECimputMet()
@@ -34,24 +38,35 @@ GetMECimputMet <- function(){
 
 #' @title Protein POV imputation
 #'
-#' @description Perform imputation for proteins for missing POV
+#' @description Performs imputation of missing POV on the last assay of a 
+#' `QFeatures` and records the parameters used in the history.
 #'
-#' @param data A `QFeatures`
-#' @param method A `character(1)`, imputation method to be used. Must choose
-#' between : `slsa`, `detQuantile` and `KNN`
-#' @param history The history
-#' @param quantile A `numeric(1)`, quantile used as the reference value. 
-#' Must be a float between 0 and 100
-#' @param factor A `numeric(1)`, multiplying factor to apply to the chosen 
-#' quantile value
-#' @param n A `numeric(1)`, number of neighbors to account for
+#' @param data A `QFeatures`.
+#' @param method A `character(1)`, the imputation method. One of `"slsa"`, 
+#' `"detQuantile"` or `"KNN"` (see [GetPOVimputMet()]).
+#' @param history A `data.frame`, the processing history. If `NULL` 
+#' (default), a new history is initialised.
+#' @param quantile A `numeric(1)` between 0 and 100, the quantile used as the 
+#' reference value. Required for `method = "detQuantile"`.
+#' @param factor A `numeric(1)`, the multiplying factor applied to the chosen 
+#' quantile value. Required for `method = "detQuantile"`.
+#' @param n A `numeric(1)`, the number of neighbors. Required for 
+#' `method = "KNN"`.
 #'
-#' @return A `list` containing the imputed dataset and the history
+#' @return A `list` with two elements: 
+#' \item{data}{The imputed `SummarizedExperiment` as returned by the 
+#' `DaparToolshed` imputation wrapper.}
+#' \item{history}{The updated history.}
 #'
 #' @examples
 #' data(subR25prot, package = "DaparToolshed")
-#' imputationProtPOV(subR25prot,
-#'                   method = "slsa")
+#' 
+#' imputationProtPOV(subR25prot, method = "slsa")
+#' 
+#' imputationProtPOV(subR25prot, method = "detQuantile",
+#'                           quantile = 2.5, factor = 1)
+#' 
+#' @importFrom DaparToolshed wrapperImputeSLSA wrapperImputeDetQuant wrapperImputeKNN design_qf
 #'
 #' @export
 #'
@@ -61,71 +76,92 @@ imputationProtPOV <- function(data,
                               quantile = NULL,
                               factor = NULL,
                               n = NULL) {
-  if (is.null(history)){
-    history <- MagellanNTK::InitializeHistory()
+  if (!inherits(data, "QFeatures")) {
+    stop("`data` must be of class 'QFeatures'.")
   }
-
-  try({
-    switch(method,
-      slsa = {
-        .tmp <- DaparToolshed::wrapperImputeSLSA(
-          obj = data[[length(data)]],
-          design = DaparToolshed::design_qf(data)
-        )
-
-        history <- Prostar2::Add2History(history, "Imputation", "POVImputation", "algorithm", method)
-      },
-      detQuantile = {
-        .tmp <- DaparToolshed::wrapperImputeDetQuant(
-          obj = data[[length(data)]],
-          qval = quantile / 100,
-          factor = factor,
-          na.type = "Missing POV"
-        )
-
-        history <- Prostar2::Add2History(history, "Imputation", "POVImputation", "algorithm", method)
-        history <- Prostar2::Add2History(history, "Imputation", "POVImputation", "quantile", quantile)
-        history <- Prostar2::Add2History(history, "Imputation", "POVImputation", "factor", factor)
-        history <- Prostar2::Add2History(history, "Imputation", "POVImputation", "na.type", "Missing POV")
-      },
-      KNN = {
-        .tmp <- DaparToolshed::wrapperImputeKNN(
-          obj = data[[length(data)]],
-          grp = DaparToolshed::design_qf(data)$Condition,
-          K = n
-        )
-
-        history <- Prostar2::Add2History(history, "Imputation", "POVImputation", "algorithm", method)
-        history <- Prostar2::Add2History(history, "Imputation", "POVImputation", "K", n)
-      }
-    )
-  })
+  if (length(data) < 1L) {
+    stop("`data` contains no assay.")
+  }
+  choices <- unname(GetPOVimputMet())
+  if (!is.character(method) || length(method) != 1L || is.na(method) || !(method %in% choices)) {
+    txt <- paste0("`method` must be one of: ", paste(choices, collapse = ", "), ".")
+    stop(txt)
+  }
   
-  return(list(data = .tmp, history = history))
+  if (is.null(history)){
+    history <- Prostar2::InitializeHistory()
+  }
+  
+  se <- data[[length(data)]]
+  params <- list(algorithm = method)
+  
+  tmp <- switch(method,
+    slsa = {
+      DaparToolshed::wrapperImputeSLSA(obj = se,
+                                       design = DaparToolshed::design_qf(data))
+    },
+    detQuantile = {
+      if (!is.numeric(quantile) || length(quantile) != 1L || is.na(quantile) || quantile < 0 || quantile > 100) {
+        stop("`quantile` must be a single number between 0 and 100.")
+      }
+      if (!is.numeric(factor) || length(factor) != 1L || is.na(factor)) {
+        stop("`factor` must be a single number.")
+      }
+      
+      params <- c(params, 
+                  list(quantile = quantile, factor = factor))
+      
+      DaparToolshed::wrapperImputeDetQuant(obj = se,
+                                           qval = quantile / 100,
+                                           factor = factor,
+                                           na.type = "Missing POV")
+    },
+    KNN = {
+      if (!is.numeric(n) || length(n) != 1L || is.na(n) || n < 0) {
+        stop("`n` must be a single strictly positive number.")
+      }
+      params <- c(params, list(K = n))
+      DaparToolshed::wrapperImputeKNN(obj = se,
+                                      grp = DaparToolshed::design_qf(data)$Condition,
+                                      K = n)
+    }
+  )
+  
+  for (nm in names(params)) {
+    history <- Prostar2::Add2History(history, "Imputation", "POVImputation", nm, params[[nm]])
+  }
+  
+  return(list(data = tmp, history = history))
 }
 
 
 #' @title Protein MEC imputation
 #'
-#' @description Perform imputation for proteins for missing MEC
+#' @description Performs imputation of missing MEC on the last assay of a
+#' `QFeatures` and records the parameters used in the history.
 #'
-#' @param data A `QFeatures`
-#' @param method A `character(1)`, imputation method to be used. Must choose
-#' between : `detQuantile` and `fixedValue`
-#' @param history The history
-#' @param quantile A `numeric(1)`, quantile used as the reference value. 
-#' Must be a float between 0 and 100
-#' @param factor A `numeric(1)`, multiplying factor to apply to the chosen 
-#' quantile value
-#' @param fixVal A `numeric(1)`, fixed value used to impute all MEC
+#' @param data A `QFeatures`.
+#' @param method A `character(1)`, the imputation method. One of 
+#' `"detQuantile"` or `"fixedValue"` (see [GetMECimputMet()]).
+#' @param history A `data.frame`, the processing history. If `NULL` 
+#' (default), a new history is initialised.
+#' @param quantile A `numeric(1)` between 0 and 100, the quantile used as the 
+#' reference value. Required for `method = "detQuantile"`.
+#' @param factor A `numeric(1)`, the multiplying factor applied to the chosen 
+#' quantile value. Required for `method = "detQuantile"`.
+#' @param fixVal A `numeric(1)`, the value used to impute all MEC. Required 
+#' for `method = "fixedValue"`.
 #'
-#' @return A `list` containing the imputed dataset and the history
+#' @return A `list` with two elements: 
+#' \item{data}{The imputed `SummarizedExperiment` as returned by the 
+#' `DaparToolshed` imputation wrapper.}
+#' \item{history}{The updated history.}
 #'
 #' @examples
 #' data(subR25prot, package = "DaparToolshed")
-#' imputationProtMEC(subR25prot,
-#'                   method = "fixedValue",
-#'                   fixVal = 3)
+#' imputationProtMEC(subR25prot, method = "fixedValue", fixVal = 3)
+#'
+#' @importFrom DaparToolshed wrapperImputeDetQuant wrapperImputeFixedValue
 #'
 #' @export
 #'
@@ -135,63 +171,93 @@ imputationProtMEC <- function(data,
                               quantile = NULL,
                               factor = NULL,
                               fixVal = NULL) {
-  if (is.null(history)){
-    history <- MagellanNTK::InitializeHistory()
+  if (!inherits(data, "QFeatures")) {
+    stop("`data` must be of class 'QFeatures'.")
+  }
+  if (length(data) < 1L) {
+    stop("`data` contains no assay.")
+  }
+  choices <- unname(GetMECimputMet())
+  if (!is.character(method) || length(method) != 1L || is.na(method) || !(method %in% choices)) {
+    txt <- paste0("`method` must be one of: ", paste(choices, collapse = ", "), ".")
+    stop(txt)
   }
   
-  try({
-    switch(method,
-           detQuantile = {
-             .tmp <- DaparToolshed::wrapperImputeDetQuant(
-               obj = data[[length(data)]],
-               qval = quantile / 100,
-               factor = factor,
-               na.type = 'Missing MEC')
-             
-             history <- Prostar2::Add2History(history, 'Imputation', 'MECImputation', 'algorithm', method)
-             history <- Prostar2::Add2History(history, 'Imputation', 'MECImputation', 'quantile', quantile)
-             history <- Prostar2::Add2History(history, 'Imputation', 'MECImputation', 'factor', factor)
-             history <- Prostar2::Add2History(history, 'Imputation', 'MECImputation', 'na.type', 'Missing MEC')
-           },
-           
-           fixedValue = {
-             .tmp <- DaparToolshed::wrapperImputeFixedValue(
-               obj = data[[length(data)]],
-               fixVal = fixVal,
-               na.type = "Missing MEC"
-             )
-             
-             history <- Prostar2::Add2History(history, 'Imputation', 'MECImputation', 'algorithm', method)
-             history <- Prostar2::Add2History(history, 'Imputation', 'MECImputation', 'fixVal', fixVal)
-             history <- Prostar2::Add2History(history, 'Imputation', 'MECImputation', 'na.type', 'Missing MEC')
-           }
-    )
-  })
+  if (is.null(history)){
+    history <- Prostar2::InitializeHistory()
+  }
   
-  return(list(data = .tmp, history = history))
+  se <- data[[length(data)]]
+  params <- list(algorithm = method)
+  
+  tmp <- switch(method,
+    detQuantile = {
+      if (!is.numeric(quantile) || length(quantile) != 1L || is.na(quantile) || quantile < 0 || quantile > 100) {
+        stop("`quantile` must be a single number between 0 and 100.")
+      }
+      if (!is.numeric(factor) || length(factor) != 1L || is.na(factor)) {
+        stop("`factor` must be a single number.")
+      }
+      params <- c(params, list(quantile = quantile, factor = factor))
+      
+      DaparToolshed::wrapperImputeDetQuant(obj = se,
+                                           qval = quantile / 100,
+                                           factor = factor,
+                                           na.type = "Missing MEC")
+    },
+    fixedValue = {
+      if (!is.numeric(fixVal) || length(fixVal) != 1L || is.na(fixVal)) {
+        stop("`fixVal` must be a single number.")
+      }
+      params <- c(params, list(fixVal = fixVal))
+      
+      DaparToolshed::wrapperImputeFixedValue(obj = se,
+                                             fixVal = fixVal,
+                                             na.type = "Missing MEC")
+    }
+  )
+  
+  for (nm in names(params)) {
+    history <- Prostar2::Add2History(history, "Imputation", "MECImputation", nm, params[[nm]])
+  }
+  
+  return(list(data = tmp, history = history))
 }
 
 
 #' @title Pirat missingness mechanism plot
 #'
-#' @description Make the missingness mechanism plot for Pirat
+#' @description Plots the log of the (smoothed) missing value rate against the 
+#' mean observed abundance of the peptides, with the linear regression line and 
+#' its R-squared. Peptides are sorted by mean abundance and the missing rate is 
+#' averaged over a sliding window of kernel_size=10 peptides.
 #'
-#' @param data A dataset in a Pirat compliant format
+#' @param data A `list` in a Pirat compliant format, with a `peptides_ab` 
+#' matrix (one column per peptide).
 #'
-#' @return A plot
+#' @return Draws the plot and invisibly returns the fitted `lm` object.
 #'
 #' @examples
 #' data(subbouyssie, package = "Pirat")
 #' missmechPiratPlot(subbouyssie)
 #'
+#' @importFrom graphics par plot abline text
+#' @importFrom stats lm
+#'
 #' @export
 #'
 missmechPiratPlot <- function(data){
+  if (!is.list(data) || is.null(data$peptides_ab)) {
+    stop("`data` must be a Pirat-compliant list with a `peptides_ab` element.")
+  }
+  
   graphics::par(mar = c(4,4,1,1))
+  
   mv_rates <- colMeans(is.na(data$peptides_ab))
   mean_abund <- colMeans(data$peptides_ab, na.rm = TRUE)
   mean_abund_sorted <- sort(mean_abund, index.return = TRUE)
   mv_rates_sorted <- mv_rates[mean_abund_sorted$ix]
+  
   kernel_size <- 10
   probs <- rep(0, length(mean_abund) - kernel_size + 1)
   for (i in seq_along(probs)) {
@@ -200,37 +266,54 @@ missmechPiratPlot <- function(data){
   not0 <- probs != 0
   m_ab_sorted <- mean_abund_sorted$x[not0]
   probs <- probs[not0]
+  
   res.reg <- stats::lm(log(probs) ~ m_ab_sorted[seq_along(probs)])
   sum.reg.reg <- summary(res.reg)
   
-  plot(m_ab_sorted[seq_along(probs)], log(probs),
-       ylab="log(p_mis)", 
-       xlab="observed mean")
+  graphics::plot(m_ab_sorted[seq_along(probs)], 
+                 log(probs),
+                 ylab="log(p_mis)", 
+                 xlab="observed mean")
   graphics::abline(res.reg, col="red")
+  
   mylabel <- bquote(italic(R)^2 == .(format(summary(res.reg)$r.squared, digits = 3)))
-  graphics::text(x = m_ab_sorted[1]+1, y = (log(probs)[1]+log(probs)[length(log(probs))])/2, labels = mylabel)
+  graphics::text(x = m_ab_sorted[1]+1, 
+                 y = (log(probs)[1]+log(probs)[length(log(probs))])/2, 
+                 labels = mylabel)
 }
 
 
 #' @title Peptide imputation
 #'
-#' @description Perform imputation for peptides
+#' @description Performs imputation on the last assay of a `QFeatures` with 
+#' Pirat, impSeq or BPCA, and records the parameters used in the history.
 #'
-#' @param data A `QFeatures`
-#' @param method A `character(1)`, imputation method to be used. Must choose
-#' between : `Pirat`, `impSeq` and `BPCA`
-#' @param history The history
-#' @param dataPirat The dataset in a Pirat compliant format
-#' @param extension A `character(1)`, the extension for Pirat
-#' @param alpha.factor A `numeric(1)`, the alpha factor for Pirat
-#' @param nPcs A `numeric(1)`, the nPcs for BPCA
+#' @param data A `QFeatures`.
+#' @param method A `character(1)`, the imputation method. One of `"Pirat"`, 
+#' `"impSeq"` or `"BPCA"`.
+#' @param history A `data.frame`, the processing history. If `NULL` 
+#' (default), a new history is initialised.
+#' @param dataPirat The dataset in a Pirat compliant format. Required for 
+#' `method = "Pirat"`.
+#' @param extension A `character(1)`, the extension for Pirat. Required for 
+#' `method = "Pirat"`.
+#' @param alpha.factor A `numeric(1)`, the alpha factor for Pirat. By default 2.
+#' @param nPcs A `numeric(1)`, the number of principal components for BPCA. 
+#' It is rounded to the nearest integer. By default 2.
 #'
-#' @return A `list` containing the imputed dataset and the history
+#' @return A `list` with two elements: 
+#' \item{data}{The imputed `SummarizedExperiment`.}
+#' \item{history}{The updated history.}
 #'
 #' @examples
 #' data(subR25pept, package = "DaparToolshed")
 #' imputationPept(subR25pept,
 #'                method = "impSeq")
+#'                
+#' @importFrom SummarizedExperiment assay
+#' @importFrom Pirat my_pipeline_llkimpute
+#' @importFrom rrcovNA impSeq
+#' @importFrom pcaMethods pca
 #'
 #' @export
 #'
@@ -239,55 +322,77 @@ imputationPept <- function(data,
                            history = NULL,
                            dataPirat = NULL,
                            extension = NULL,
-                           alpha.factor = NULL,
-                           nPcs = NULL) {
+                           alpha.factor = 2,
+                           nPcs = 2) {
+  if (!inherits(data, "QFeatures")) {
+    stop("`data` must be of class 'QFeatures'.")
+  }
+  if (length(data) < 1L) {
+    stop("`data` contains no assay.")
+  }
+  choices <- c("Pirat", "impSeq", "BPCA")
+  if (!is.character(method) || length(method) != 1L || is.na(method) || !(method %in% choices)) {
+    txt <- paste0("`method` must be one of: ", paste(choices, collapse = ", "), ".")
+    stop(txt)
+  }
+  
   if (is.null(history)){
-    history <- MagellanNTK::InitializeHistory()
+    history <- Prostar2::InitializeHistory()
   }
 
-  .tmp <- data[[length(data)]] 
-  try({
-    switch(method,
-           Pirat = {
-             incProgress(0.5, detail = "Pirat imputation")
-             #rv.custom$Pirat_showlog <- TRUE
-             Pirat_logtxt <- show_log_console(prefix = "PIRAT", id_notif = "notif_message", console_message = FALSE, {
-               Pirat_dataimput <- Pirat::my_pipeline_llkimpute(dataPirat,
-                                                               alpha.factor = alpha.factor,
-                                                               extension = extension,
-                                                               verbose = TRUE)
-             })
-             if (is.null(Pirat_dataimput$data.imputed)){
-               shinyjs::info("Error when imputing with Pirat")
-             }
-             req(Pirat_dataimput$data.imputed)
-             
-             history <- Prostar2::Add2History(history, 'Imputation', 'Imputation', 'algorithm', method)
-             history <- Prostar2::Add2History(history, 'Imputation', 'Imputation', 'extension', extension)
-             history <- Prostar2::Add2History(history, 'Imputation', 'Imputation', 'alpha.factor', alpha.factor)
-             
-             
-             SummarizedExperiment::assay(.tmp, withDimnames=FALSE) <- t(Pirat_dataimput$data.imputed)
-           },
-           impSeq = {
-             incProgress(0.5, detail = "impSeq imputation")
-             impSeq_dataimput <- rrcovNA::impSeq(SummarizedExperiment::assay(data[[length(data)]]))
-             
-             history <- Prostar2::Add2History(history, 'Imputation', 'Imputation', 'algorithm', method)
-             
-             SummarizedExperiment::assay(.tmp, withDimnames=FALSE) <- impSeq_dataimput
-           },
-           BPCA = {
-             incProgress(0.5, detail = "BPCA imputation")
-             BPCA_dataimput <- pcaMethods::pca(SummarizedExperiment::assay(data[[length(data)]]), method = "bpca", nPcs = round(nPcs, 0))
-             
-             history <- Prostar2::Add2History(history, 'Imputation', 'Imputation', 'algorithm', method)
-             history <- Prostar2::Add2History(history, 'Imputation', 'Imputation', 'nPcs', nPcs)
-             
-             SummarizedExperiment::assay(.tmp, withDimnames=FALSE) <- BPCA_dataimput@completeObs
-           }
-    )
-  })
+  se <- data[[length(data)]]
+  params <- list(algorithm = method)
   
-  return(list(data = .tmp, history = history))
+  switch(
+    method,
+    Pirat = {
+      if (is.null(dataPirat)) {
+        stop("`dataPirat` is required for method 'Pirat'."=)
+      }
+      if (!is.character(extension) || length(extension) != 1L || is.na(extension) || !(extension %in% c("base", "2", "T", "S"))) {
+        stop("`extension` must be one of: 'base', '2', 'T', 'S'.")
+      }
+      if (!is.numeric(alpha.factor) || length(alpha.factor) != 1L || is.na(alpha.factor)) {
+        stop("`alpha.factor` must be a single number.")
+      }
+      
+      Pirat_dataimput <- NULL
+      show_log_console(prefix = "PIRAT", id_notif = "notif_message", console_message = FALSE, {
+          Pirat_dataimput <- Pirat::my_pipeline_llkimpute(
+            dataPirat,
+            alpha.factor = alpha.factor,
+            extension = extension,
+            verbose = TRUE
+          )
+        }
+      )
+      if (is.null(Pirat_dataimput$data.imputed)) {
+        stop("Error when imputing with Pirat.")
+      }
+      
+      params <- c(params, list(extension = extension, alpha.factor = alpha.factor))
+      SummarizedExperiment::assay(se, withDimnames = FALSE) <- t(Pirat_dataimput$data.imputed)
+    },
+    impSeq = {
+      imputed <- rrcovNA::impSeq(SummarizedExperiment::assay(se))
+      SummarizedExperiment::assay(se, withDimnames = FALSE) <- imputed
+    },
+    BPCA = {
+      if (!is.numeric(nPcs) || length(nPcs) != 1L || is.na(nPcs) || nPcs < 0) {
+        stop("`nPcs` must be a single strictly positive number.")
+      }
+      
+      imputed <- pcaMethods::pca(SummarizedExperiment::assay(se),
+                                 method = "bpca",
+                                 nPcs = round(nPcs, 0))
+      params <- c(params, list(nPcs = nPcs))
+      SummarizedExperiment::assay(se, withDimnames = FALSE) <- imputed@completeObs
+    }
+  )
+  
+  for (nm in names(params)) {
+    history <- Prostar2::Add2History(history, "Imputation", "Imputation", nm, params[[nm]])
+  }
+  
+  return(list(data = se, history = history))
 }

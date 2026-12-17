@@ -7,15 +7,18 @@
 Get_Pairwisecomparison_Names(data)
 }
 \arguments{
-\item{data}{A \code{data.frame} of the tests}
+\item{data}{A \code{data.frame} or \code{matrix} of tests results, with columns named
+\verb{[comparison]_logFC} and/or \verb{[comparison]_pval}.}
 }
 \value{
-A \code{character()} containing the name of the comparisons
+A \code{character()} containing the unique names of the comparisons.
 }
 \description{
-Get name of the comparisons
+Gets the names of the comparisons from the names of the
+columns of the tests results.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+Get_Pairwisecomparison_Names(getlogFC(subR25prot))
 
 }

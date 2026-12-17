@@ -2,21 +2,23 @@
 % Please edit documentation in R/utils.R
 \name{pkgs_require}
 \alias{pkgs_require}
-\title{Loads packages}
+\title{Check that packages are installed}
 \usage{
 pkgs_require(ll.deps)
 }
 \arguments{
-\item{ll.deps}{A \code{character()} vector which contains packages names}
+\item{ll.deps}{A \code{character()} vector of package names.}
 }
 \value{
-NA
+Invisibly, \code{TRUE} if all the packages are available (an error is
+raised otherwise).
 }
 \description{
-Checks if a package is available to load it
+Checks that the required packages are installed (without
+attaching them) and stops with an installation hint if some are missing.
 }
 \examples{
-NULL
+pkgs_require(c("stats", "utils"))
 
 }
 \author{

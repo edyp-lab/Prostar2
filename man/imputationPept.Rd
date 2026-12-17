@@ -10,35 +10,42 @@ imputationPept(
   history = NULL,
   dataPirat = NULL,
   extension = NULL,
-  alpha.factor = NULL,
-  nPcs = NULL
+  alpha.factor = 2,
+  nPcs = 2
 )
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}.}
 
-\item{method}{A \code{character(1)}, imputation method to be used. Must choose
-between : \code{Pirat}, \code{impSeq} and \code{BPCA}}
+\item{method}{A \code{character(1)}, the imputation method. One of \code{"Pirat"},
+\code{"impSeq"} or \code{"BPCA"}.}
 
-\item{history}{The history}
+\item{history}{A \code{data.frame}, the processing history. If \code{NULL}
+(default), a new history is initialised.}
 
-\item{dataPirat}{The dataset in a Pirat compliant format}
+\item{dataPirat}{The dataset in a Pirat compliant format. Required for
+\code{method = "Pirat"}.}
 
-\item{extension}{A \code{character(1)}, the extension for Pirat}
+\item{extension}{A \code{character(1)}, the extension for Pirat. Required for
+\code{method = "Pirat"}.}
 
-\item{alpha.factor}{A \code{numeric(1)}, the alpha factor for Pirat}
+\item{alpha.factor}{A \code{numeric(1)}, the alpha factor for Pirat. By default 2.}
 
-\item{nPcs}{A \code{numeric(1)}, the nPcs for BPCA}
+\item{nPcs}{A \code{numeric(1)}, the number of principal components for BPCA.
+It is rounded to the nearest integer. By default 2.}
 }
 \value{
-A \code{list} containing the imputed dataset and the history
+A \code{list} with two elements:
+\item{data}{The imputed \code{SummarizedExperiment}.}
+\item{history}{The updated history.}
 }
 \description{
-Perform imputation for peptides
+Performs imputation on the last assay of a \code{QFeatures} with
+Pirat, impSeq or BPCA, and records the parameters used in the history.
 }
 \examples{
 data(subR25pept, package = "DaparToolshed")
 imputationPept(subR25pept,
                method = "impSeq")
-
+               
 }

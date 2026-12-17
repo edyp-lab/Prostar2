@@ -14,30 +14,39 @@ imputationProtPOV(
 )
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}.}
 
-\item{method}{A \code{character(1)}, imputation method to be used. Must choose
-between : \code{slsa}, \code{detQuantile} and \code{KNN}}
+\item{method}{A \code{character(1)}, the imputation method. One of \code{"slsa"},
+\code{"detQuantile"} or \code{"KNN"} (see \code{\link[=GetPOVimputMet]{GetPOVimputMet()}}).}
 
-\item{history}{The history}
+\item{history}{A \code{data.frame}, the processing history. If \code{NULL}
+(default), a new history is initialised.}
 
-\item{quantile}{A \code{numeric(1)}, quantile used as the reference value.
-Must be a float between 0 and 100}
+\item{quantile}{A \code{numeric(1)} between 0 and 100, the quantile used as the
+reference value. Required for \code{method = "detQuantile"}.}
 
-\item{factor}{A \code{numeric(1)}, multiplying factor to apply to the chosen
-quantile value}
+\item{factor}{A \code{numeric(1)}, the multiplying factor applied to the chosen
+quantile value. Required for \code{method = "detQuantile"}.}
 
-\item{n}{A \code{numeric(1)}, number of neighbors to account for}
+\item{n}{A \code{numeric(1)}, the number of neighbors. Required for
+\code{method = "KNN"}.}
 }
 \value{
-A \code{list} containing the imputed dataset and the history
+A \code{list} with two elements:
+\item{data}{The imputed \code{SummarizedExperiment} as returned by the
+\code{DaparToolshed} imputation wrapper.}
+\item{history}{The updated history.}
 }
 \description{
-Perform imputation for proteins for missing POV
+Performs imputation of missing POV on the last assay of a
+\code{QFeatures} and records the parameters used in the history.
 }
 \examples{
 data(subR25prot, package = "DaparToolshed")
-imputationProtPOV(subR25prot,
-                  method = "slsa")
+
+imputationProtPOV(subR25prot, method = "slsa")
+
+imputationProtPOV(subR25prot, method = "detQuantile",
+                          quantile = 2.5, factor = 1)
 
 }

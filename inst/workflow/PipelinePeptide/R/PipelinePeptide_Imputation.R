@@ -94,7 +94,7 @@ PipelinePeptide_Imputation_server <- function(
 
   # Default values for reactive values
   rv.custom.default.values <- list(
-    history = MagellanNTK::InitializeHistory(),
+    history = Prostar2::InitializeHistory(),
     Pirat_dataformat = NULL,
     Pirat_showlog = FALSE
   )
@@ -379,8 +379,9 @@ PipelinePeptide_Imputation_server <- function(
         shinyjs::info(btnVentsMasg)
       } else {
         withProgress(message = "", detail = "", value = 0, {
-          incProgress(0.25, detail = "Initializing imputation")
-
+          txt <- paste0(rv.widgets$Imp_algorithm, " imputation")
+          incProgress(0.5, detail = txt)
+          
           # Perform imputation
           result <- imputationPept(
             data = rv$dataIn,

@@ -7,18 +7,21 @@
 count_significant(pval_table, comparison)
 }
 \arguments{
-\item{pval_table}{A \code{data.frame} containing the p-values, adjusted p-values
-and logFC}
+\item{pval_table}{A \code{data.frame} with a column
+\verb{isDifferential ([comparison])} (see \code{\link[=build_pval_table]{build_pval_table()}}).}
 
-\item{comparison}{A \code{character(1)}, the name of the comparison}
+\item{comparison}{A \code{character(1)}, the name of the comparison.}
 }
 \value{
-A \code{numeric(1)} containing the number of significant proteins
+A \code{numeric(1)}, the number of significant proteins.
 }
 \description{
-Count the number of significant proteins
+Counts the proteins flagged as differentially abundant in a
+comparison.
 }
 \examples{
-NULL
+tab <- data.frame("isDifferential (A_vs_B)" = c(0, 1, 1),
+                  check.names = FALSE)
+count_significant(tab, "A_vs_B")
 
 }

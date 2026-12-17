@@ -14,31 +14,35 @@ imputationProtMEC(
 )
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}.}
 
-\item{method}{A \code{character(1)}, imputation method to be used. Must choose
-between : \code{detQuantile} and \code{fixedValue}}
+\item{method}{A \code{character(1)}, the imputation method. One of
+\code{"detQuantile"} or \code{"fixedValue"} (see \code{\link[=GetMECimputMet]{GetMECimputMet()}}).}
 
-\item{history}{The history}
+\item{history}{A \code{data.frame}, the processing history. If \code{NULL}
+(default), a new history is initialised.}
 
-\item{quantile}{A \code{numeric(1)}, quantile used as the reference value.
-Must be a float between 0 and 100}
+\item{quantile}{A \code{numeric(1)} between 0 and 100, the quantile used as the
+reference value. Required for \code{method = "detQuantile"}.}
 
-\item{factor}{A \code{numeric(1)}, multiplying factor to apply to the chosen
-quantile value}
+\item{factor}{A \code{numeric(1)}, the multiplying factor applied to the chosen
+quantile value. Required for \code{method = "detQuantile"}.}
 
-\item{fixVal}{A \code{numeric(1)}, fixed value used to impute all MEC}
+\item{fixVal}{A \code{numeric(1)}, the value used to impute all MEC. Required
+for \code{method = "fixedValue"}.}
 }
 \value{
-A \code{list} containing the imputed dataset and the history
+A \code{list} with two elements:
+\item{data}{The imputed \code{SummarizedExperiment} as returned by the
+\code{DaparToolshed} imputation wrapper.}
+\item{history}{The updated history.}
 }
 \description{
-Perform imputation for proteins for missing MEC
+Performs imputation of missing MEC on the last assay of a
+\code{QFeatures} and records the parameters used in the history.
 }
 \examples{
 data(subR25prot, package = "DaparToolshed")
-imputationProtMEC(subR25prot,
-                  method = "fixedValue",
-                  fixVal = 3)
+imputationProtMEC(subR25prot, method = "fixedValue", fixVal = 3)
 
 }

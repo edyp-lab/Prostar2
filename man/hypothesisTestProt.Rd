@@ -6,7 +6,7 @@
 \usage{
 hypothesisTestProt(
   data,
-  method,
+  method = c("Limma", "ttests"),
   history = NULL,
   logFC_thr,
   design,
@@ -15,31 +15,48 @@ hypothesisTestProt(
 )
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}. The last assay must contain no missing value.}
 
-\item{method}{A \code{character(1)}, hypothesis test type to use. Must choose
-between : \code{"Limma"} and \code{"ttests"}}
+\item{method}{A \code{character(1)}, the hypothesis test: \code{"Limma"} or
+\code{"ttests"}.}
 
-\item{history}{The history}
+\item{history}{A \code{data.frame}, the processing history. If \code{NULL}
+(default), a new history is initialised.}
 
-\item{logFC_thr}{A \code{numeric(1)}, the logFC threshold value}
+\item{logFC_thr}{A \code{numeric(1)}, the logFC threshold (recorded in the
+history).}
 
-\item{design}{A \code{character(1)}, the type of contrast. Must choose between :
-\code{"OnevsOne"} and \code{"OnevsAll"}}
+\item{design}{A \code{character(1)}, the type of contrast: \code{"OnevsOne"} or
+\code{"OnevsAll"}.}
 
-\item{ttest_type}{A \code{character(1)}, the type of t-test. Must choose between :
-\code{"Student"} and \code{"Welch"}}
+\item{ttest_type}{A \code{character(1)}, the type of t-test: \code{"Student"} or
+\code{"Welch"}. Required for \code{method = "ttests"}.}
 
-\item{swap}{A \code{logical()} with the same length as the number of contrasts}
+\item{swap}{A \code{logical()} with one element per contrast: \code{TRUE} swaps the
+two conditions of the contrast (the logFC changes sign and the names of
+the logFC and p-value columns are reversed). If \code{NULL} (default), no
+contrast is swapped.}
 }
 \value{
-A \code{list} containing the hypothesis test result, the history
-and additionnal informations
+A \code{list} with three elements: \code{AllPairwiseComp}, the result of the
+test (with the \code{logFC} and \code{P_Value} tables); \code{history}, the updated
+history; and \code{message}, the warnings raised during the test (one per
+line), or \code{NULL} if there were none.
 }
 \description{
-Perform hypothesis test for a dataset
+Performs a hypothesis test on the last assay of a dataset and
+records the parameters used in the history. Warnings raised by the test are
+collected and returned, not discarded.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+idx <- which(is.na(SummarizedExperiment::assay(subR25prot[[length(subR25prot)]])))
+SummarizedExperiment::assay(subR25prot[[length(subR25prot)]])[idx] <- 0
+hypothesisTestProt(subR25prot,
+                   method = "ttests",
+                   logFC_thr = 1,
+                   design = "OnevsOne",
+                   ttest_type = "Welch",
+                   swap = c(FALSE))
 
 }

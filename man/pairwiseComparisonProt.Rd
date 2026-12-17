@@ -7,22 +7,29 @@
 pairwiseComparisonProt(history, comparison, dt, pushed)
 }
 \arguments{
-\item{history}{The history}
+\item{history}{A \code{data.frame}, the processing history. If \code{NULL}, a new
+history is initialised.}
 
-\item{comparison}{A \code{character(1)}, the name of the comparison}
+\item{comparison}{A \code{character(1)}, the name of the comparison.}
 
-\item{dt}{A \code{data.frame}, the pushed p-values dt}
+\item{dt}{A \code{data.frame} with a \code{query} column, the table of the pushed
+p-values operations. Its first row is a placeholder and is ignored.}
 
-\item{pushed}{A \code{list} with pushed p-values in the differents comparisons}
+\item{pushed}{A \code{numeric(1)}, the number of the proteins pushed.}
 }
 \value{
-A \code{list} containing the history
+A \code{list} containing the updated history.
 }
 \description{
-Do what has to be done at the end of the pairwise comparison
-sub-step of the PipelineProtein
+Does what has to be done at the end of the pairwise comparison
+sub-step of the PipelineProtein: records the comparison, the push queries
+and the number of pushed p-values in the history.
 }
 \examples{
-NULL
+dt <- data.frame(comparison = "-", query = "this is a query", 
+                 nbPushed = "0", TotalPushed = "0", TotalNonPushed = 100, 
+                 stringsAsFactors = FALSE)
+history <- Prostar2::InitializeHistory()
+pairwiseComparisonProt(history, "A_vs_B", dt, 10)
 
 }

@@ -7,20 +7,25 @@
 compute_fdr(pval_table, thpval, thlogfc)
 }
 \arguments{
-\item{pval_table}{A \code{data.frame} containing the p-values, adjusted p-values
-and logFC}
+\item{pval_table}{A \code{data.frame} with the columns \code{Adjusted_PValue},
+\code{Log_PValue} and \code{logFC}.}
 
-\item{thpval}{A \code{numeric(1)}, the p-value threshold}
+\item{thpval}{A \code{numeric(1)}, the p-value threshold on the \code{-log10} scale.}
 
-\item{thlogfc}{A \code{numeric(1)}, the logFC threshold}
+\item{thlogfc}{A \code{numeric(1)}, the logFC threshold.}
 }
 \value{
-A \code{data.frame} containing the p-values and important informations
+A \code{numeric(1)}, the FDR.
 }
 \description{
-Compute the FDR
+Computes the FDR: the largest adjusted p-value among the
+selected proteins (those passing both the p-value and the logFC
+thresholds). If no protein is selected, the FDR is 1.
 }
 \examples{
-NULL
+tab <- data.frame(Adjusted_PValue = c(0.01, 0.04, 0.5),
+                  Log_PValue = c(3, 2, 0.2),
+                  logFC = c(2, 1.5, 0.1))
+compute_fdr(tab, thpval = 1.3, thlogfc = 1)
 
 }

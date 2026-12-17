@@ -16,34 +16,43 @@ normalizationPept(
 )
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}.}
 
-\item{method}{A \code{character(1)}, normalization method to be used. Must choose
-between : \code{GlobalQuantileAlignment}, \code{SumByColumns}, \code{QuantileCentering},
-\code{MeanCentering}, \code{LOESS} and \code{vsn}}
+\item{method}{A \code{character(1)}, the normalization method. One of
+\code{"GlobalQuantileAlignment"}, \code{"SumByColumns"}, \code{"QuantileCentering"},
+\code{"MeanCentering"}, \code{"LOESS"} or \code{"vsn"}.}
 
-\item{history}{The history}
+\item{history}{A \code{data.frame}, the processing history. If \code{NULL}
+(default), a new history is initialised.}
 
-\item{quantile}{A \code{numeric(1)}, quantile of the intensity distribution that
-is used as reference. Must be a float between 0 and 1}
+\item{quantile}{A \code{numeric(1)} between 0 and 1, the quantile of the
+intensity distribution used as reference. Used by \code{"QuantileCentering"}
+only; if \code{NULL}, \code{NA} is passed to the method and recorded in the history.}
 
-\item{type}{A \code{character(1)}, indicates whether the method is applied to the
-entire dataset at once (\code{overall}) or whether each condition is normalized
-independently (\verb{within conditions})}
+\item{type}{A \code{character(1)}: \code{"overall"} to normalize the entire dataset at
+once, or \code{"within conditions"} to normalize each condition independently.
+Required by all methods except \code{"GlobalQuantileAlignment"}.}
 
-\item{scaling}{A \code{logical(1)}, whether variance reduction is performed}
+\item{scaling}{A \code{logical(1)}, whether variance reduction is performed.
+Required for \code{"MeanCentering"}.}
 
-\item{subset.norm}{Selection of the proteins to which normalization will
-be applied}
+\item{subset.norm}{Optional selection of the proteins/peptides used to
+compute the normalization (in the form expected by DaparToolshed, e.g. row
+indices). If \code{NULL}, all proteins/peptides are used. Used by
+\code{"QuantileCentering"}, \code{"MeanCentering"} and \code{"SumByColumns"}.}
 
-\item{span}{A \code{numeric(1)}, proportion of the other analytes considered to
-perform the regression. Must be a float between 0 and 1}
+\item{span}{A \code{numeric(1)} between 0 and 1, the proportion of the other
+analytes considered to perform the regression. Required for \code{"LOESS"}.}
 }
 \value{
-A \code{list} containing the normalized dataset and the history
+A \code{list} with two elements:
+\item{data}{The normalized data (a numeric matrix) as returned by the
+\code{DaparToolshed} normalization function.}
+\item{history}{The updated history.}
 }
 \description{
-Perform normalization for peptides
+Performs normalization on the last assay of a \code{QFeatures} and
+records the parameters used in the history.
 }
 \examples{
 data(subR25pept, package = "DaparToolshed")

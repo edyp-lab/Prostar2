@@ -7,10 +7,12 @@
 GetPOVimputMet()
 }
 \value{
-A vector of character
+A named \code{character} vector. The names are the labels to display and
+the values are the method identifiers expected by \code{\link[=imputationProtPOV]{imputationProtPOV()}}.
 }
 \description{
 Get imputation methods for proteins for missing POV
+(Partially Observed Values).
 }
 \examples{
 GetPOVimputMet()

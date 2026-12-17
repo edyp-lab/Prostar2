@@ -7,10 +7,11 @@
 GetFiltersScope()
 }
 \value{
-A \code{list}
+A named \code{character} vector: the names are the labels to display and
+the values are the scope identifiers.
 }
 \description{
-Get the list of possible scopes for filters
+Gets the possible scopes for filters.
 }
 \examples{
 GetFiltersScope()

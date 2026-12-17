@@ -7,17 +7,22 @@
 updatePushedDT(dt, comparison)
 }
 \arguments{
-\item{dt}{A \code{data.frame}}
+\item{dt}{A \code{data.frame}.}
 
-\item{comparison}{A \code{character(1)}, the name of the comparison}
+\item{comparison}{A \code{character(1)}, the name of the comparison.}
 }
 \value{
-A \code{data.frame}
+A \code{data.frame}.
 }
 \description{
-Update pushed DT
+Filters the table of pushed p-values operations on a
+comparison. The first row of \code{dt} is always kept, and, if it exists, the
+\code{comparison} column is removed from the resulting \code{data.frame}.
 }
 \examples{
-NULL
+dt <- data.frame(comparison = "-", query = "-", nbPushed = "0", 
+                 TotalPushed = "0", TotalNonPushed = nrow(last_se), 
+                 stringsAsFactors = FALSE)
+updatePushedDT(dt, "A_vs_B")
 
 }

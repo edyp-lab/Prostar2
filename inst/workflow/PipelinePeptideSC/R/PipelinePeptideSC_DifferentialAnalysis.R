@@ -120,7 +120,7 @@ PipelinePeptideSC_DifferentialAnalysis_server <- function(id,
   rv.custom.default.values <- list(
     result_open_dataset = reactive({NULL}),
     
-    history = MagellanNTK::InitializeHistory(),
+    history = Prostar2::InitializeHistory(),
     res_pval_FC = NULL,
     res_pval_FC_complete = NULL,
     res_pval_FC_stacked = NULL,

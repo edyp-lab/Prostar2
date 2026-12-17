@@ -4,27 +4,46 @@
 \alias{cellmetadataFiltering}
 \title{Cell metadata filtering}
 \usage{
-cellmetadataFiltering(data, filters, query, history, original_length)
+cellmetadataFiltering(data, filters, query, history = NULL, original_length)
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}.}
 
-\item{filters}{The filter}
+\item{filters}{A \code{list} of filters, as accepted by
+\code{\link[DaparToolshed:filterFeaturesOneSE]{DaparToolshed::filterFeaturesOneSE()}}.}
 
-\item{query}{A \code{character(1)}, the query for the filtering}
+\item{query}{A \code{character(1)}, the query describing the filtering.}
 
-\item{history}{A \code{data.frame}, the history}
+\item{history}{A \code{data.frame}, the processing history.}
 
-\item{original_length}{A \code{numeric(1)}, the length of the dataset prefiltering}
+\item{original_length}{A \code{numeric(1)}, the number of assays in the dataset
+before filtering.}
 }
 \value{
-A \code{list} containing the filtered dataset, important values
-and the history
+A \code{list} with three elements:
+\item{data}{The filtered \code{QFeatures}.}
+\item{summary}{The query, the number of deleted rows and the number of
+remaining rows.}
+\item{history}{The updated history.}
 }
 \description{
-Perform cell metadata filtering
+Applies a cell metadata filter to the last assay of a
+\code{QFeatures} object, keeps only the newly filtered assay (renamed
+\code{"Cellmetadatafiltering"}) and updates the processing history.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+filter <- DaparToolshed::FunctionFilter('qMetacellOnConditions',
+                                        cmd = 'delete',
+                                        mode = 'AtLeastOneCond',
+                                        pattern = 'Missing POV',
+                                        conds = SummarizedExperiment::colData(subR25prot)$Condition,
+                                        percent = TRUE,
+                                        th = 0.65,
+                                        operator = '<')
+query <- "Remove 'Missing POV' >0.65 in at least one cond"
+history <- InitializeHistory()
+
+cellmetadataFiltering(subR25prot, list(filter), query, history, original_length = length(subR25prot))
 
 }

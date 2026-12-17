@@ -7,18 +7,22 @@
 build_pairwise_comparison_workbook(pval_table, comparison)
 }
 \arguments{
-\item{pval_table}{A \code{data.frame} containing the p-values, adjusted p-values
-and logFC}
+\item{pval_table}{A \code{data.frame}, as returned by \code{\link[=build_pval_table]{build_pval_table()}}.}
 
-\item{comparison}{A \code{character(1)}, the name of the comparison}
+\item{comparison}{A \code{character(1)}, the name of the comparison.}
 }
 \value{
-A workbook to download the table
+An \code{openxlsx} workbook, to be saved with
+\code{\link[openxlsx:saveWorkbook]{openxlsx::saveWorkbook()}}.
 }
 \description{
-Create downloadable table as workbook
+Creates an Excel workbook with the table of a comparison. The
+cells flagging the differential proteins are colored.
 }
 \examples{
-NULL
+tab <- data.frame(id = c("a", "b"),
+                  "isDifferential (A_vs_B)" = c(0, 1),
+                  check.names = FALSE)
+build_pairwise_comparison_workbook(tab, "A_vs_B")
 
 }

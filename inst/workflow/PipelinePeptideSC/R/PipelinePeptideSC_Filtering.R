@@ -135,7 +135,7 @@ PipelinePeptideSC_Filtering_server <- function(id,
       stringsAsFactors = FALSE
     ), 
     df = data.frame(),
-    history = MagellanNTK::InitializeHistory(),
+    history = Prostar2::InitializeHistory(),
     
     
     # Variable Filtering variables

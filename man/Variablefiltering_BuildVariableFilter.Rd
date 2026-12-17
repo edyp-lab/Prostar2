@@ -5,37 +5,39 @@
 \title{Create filter}
 \usage{
 Variablefiltering_BuildVariableFilter(
-  value = NULL,
-  operator = NULL,
-  cname = NULL,
-  keep_vs_remove = NULL,
-  data = NULL,
+  value,
+  operator,
+  cname,
+  keep_vs_remove,
+  data,
   i = NULL
 )
 }
 \arguments{
-\item{value}{A \code{character(1)} or \code{numeric(1)} the value to apply}
+\item{value}{A \code{character(1)} or \code{numeric(1)} the value to apply.}
 
-\item{operator}{A \code{character(1)} of the operator used in the filter}
+\item{operator}{A \code{character(1)} of the operator used in the filter.}
 
-\item{cname}{A \code{character(1)} of the column name}
+\item{cname}{A \code{character(1)} of the column name.}
 
-\item{keep_vs_remove}{A \code{character(1)} whether the filter is used to keep
-or to delete}
+\item{keep_vs_remove}{A \code{character(1)}, either \code{"keep"} or \code{"delete"}:
+whether the filter is used to keep or to delete matching rows.}
 
 \item{data}{A \code{QFeatures} corresponding to the dataset to which filters
-are applied}
+are applied.}
 
-\item{i}{A \code{numeric(1)} corresponding to the SummarizedExperiment to use}
+\item{i}{A \code{numeric(1)} or \code{character(1)} identifying the
+\code{SummarizedExperiment} to use. Defaults to the last assay.}
 }
 \value{
-A \code{NumericVariableFilter} filter to apply on the dataset
+A \code{VariableFilter} (numeric or character) to apply on the dataset
 }
 \description{
 Create filter for variable filtering
 }
 \examples{
 data(subR25prot, package = "DaparToolshed")
+
 Variablefiltering_BuildVariableFilter(value = 2,
                              operator = "<",
                              cname = "Unique_peptides",

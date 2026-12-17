@@ -7,22 +7,37 @@
 variableFiltering(data, widgets, history, original_length)
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}.}
 
-\item{widgets}{A \code{list()}, all widget values}
+\item{widgets}{A named \code{list}, all widget values. Must contain
+\code{Variablefiltering_value}, \code{Variablefiltering_operator},
+\code{Variablefiltering_cname} and \code{Variablefiltering_keep_vs_remove}.}
 
-\item{history}{A \code{data.frame}, the history}
+\item{history}{A \code{data.frame}, the processing history.}
 
-\item{original_length}{A \code{numeric(1)}, the length of the dataset prefiltering}
+\item{original_length}{A \code{numeric(1)}, the number of assays in the dataset
+before filtering.}
 }
 \value{
-A \code{list} containing the filtered dataset, important values
-and the history
+A \code{list} with three elements:
+\item{data}{The filtered \code{QFeatures}.}
+\item{summary}{The query, the number of deleted rows and the number of
+remaining rows.}
+\item{history}{The updated history.}
 }
 \description{
-Perform variable filtering
+Builds a variable filter from the widget values, applies it to
+the last assay of a \code{QFeatures} object, keeps only the newly filtered assay
+(renamed \code{"Variablefiltering"}) and updates the processing history.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+widgets <- list(Variablefiltering_value = 2,
+                Variablefiltering_operator = "<",
+                Variablefiltering_cname = "Unique_peptides",
+                Variablefiltering_keep_vs_remove = "delete")
+ history <- InitializeHistory()
+
+variableFiltering(subR25prot, widgets, history, original_length = length(subR25prot))
 
 }

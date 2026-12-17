@@ -7,15 +7,17 @@
 isContainedIn(strA, strB)
 }
 \arguments{
-\item{strA}{Object to find}
+\item{strA}{A vector, the elements to find.}
 
-\item{strB}{Object to check}
+\item{strB}{A vector, the elements to search in.}
 }
 \value{
-A \code{logical(1)}
+A \code{logical(1)}: \code{TRUE} if every element of \code{strA} is in \code{strB}
+(also when \code{strA} is empty).
 }
 \description{
-Check whether an object contained in another one
+Checks whether all the elements of a vector are contained in
+another one. Elements are compared for exact equality, not as substrings.
 }
 \examples{
 isContainedIn("A", c("A", "B"))

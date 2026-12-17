@@ -92,7 +92,7 @@ PipelineProtein_Filtering_server <- function(id,
 
   # Default values for reactive values
   rv.custom.default.values <- list(
-    history = MagellanNTK::InitializeHistory(),
+    history = Prostar2::InitializeHistory(),
     dataIn1 = NULL,
     dataIn2 = NULL,
     funFilter = reactive({
@@ -259,7 +259,7 @@ PipelineProtein_Filtering_server <- function(id,
         result <- cellmetadataFiltering(
           data = rv.custom$dataIn1,
           filters = rv.custom$funFilter()$value$ll.fun,
-          query = rv.custom$funFilter()$value$ll.query,
+          query = unlist(rv.custom$funFilter()$value$ll.query),
           history = rv.custom$history,
           original_length = length(dataIn())
         )

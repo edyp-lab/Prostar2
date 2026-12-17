@@ -7,17 +7,22 @@
 swapConditions(logFC, i)
 }
 \arguments{
-\item{logFC}{A \code{data.frame}, contains all logFC}
+\item{logFC}{A \code{matrix} or \code{data.frame} of logFC, with columns named
+\verb{[cond1]_vs_[cond2]_logFC} (see \code{\link[=getlogFC]{getlogFC()}}).}
 
-\item{i}{A \code{numeric(1)}, which conditions to swap}
+\item{i}{A \code{numeric(1)}, the index of the column (contrast) to swap.}
 }
 \value{
-A \code{list} containing the new contrast name and the logFC
+A \code{list} with two elements: \code{name}, the new contrast name, and
+\code{values}, the logFC of the swapped contrast.
 }
 \description{
-Swap conditions for logFC plot
+Swaps the two conditions of a contrast: the name
+\code{A_vs_B_logFC} becomes \code{B_vs_A_logFC} and the logFC changes sign.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+logFC <- getlogFC(subR25prot)
+swapConditions(logFC, 1)
 
 }

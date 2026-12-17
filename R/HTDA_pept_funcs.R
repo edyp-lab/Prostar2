@@ -121,7 +121,7 @@ scenarioPept <- function(data,
   method <- match.arg(method, c("ANOVA", "Limma"))
 
   if (is.null(history)) {
-    history <- MagellanNTK::InitializeHistory()
+    history <- Prostar2::InitializeHistory()
   }
 
   XXX
@@ -343,7 +343,7 @@ hypothesisTestPeptContrast <- function(data,
   ttest_type <- match.arg(ttest_type)
   contrastchoice <- match.arg(contrastchoice)
   if (is.null(history)){
-    history <- MagellanNTK::InitializeHistory()
+    history <- Prostar2::InitializeHistory()
   }
   
   se <- data[[length(data)]]
@@ -538,7 +538,7 @@ hypothesisTestPeptCluster <- function(data,
   method <- match.arg(method)
   ttest_type <- match.arg(ttest_type)
   if (is.null(history)){
-    history <- MagellanNTK::InitializeHistory()
+    history <- Prostar2::InitializeHistory()
   }
   
   hist_args <- list("Method" = method)
@@ -602,7 +602,7 @@ hypothesisTestPeptAggregation <- function(data,
   ttest_type <- match.arg(ttest_type)
   design <- match.arg(design)
   if (is.null(history)){
-    history <- MagellanNTK::InitializeHistory()
+    history <- Prostar2::InitializeHistory()
   }
   
   hist_args <- list("Method" = method)
@@ -781,7 +781,7 @@ fineTuningPeptContrast <- function(history,
                                    dt,
                                    pushed){
   if (is.null(history)){
-    history <- MagellanNTK::InitializeHistory()
+    history <- Prostar2::InitializeHistory()
   }
   
   query_list <- unlist(dt[, "query"])
@@ -828,7 +828,7 @@ fineTuningPeptCluster <- function(data,
   method <- match.arg(method)
   profile <- match.arg(profile)
   if (is.null(history)){
-    history <- MagellanNTK::InitializeHistory()
+    history <- Prostar2::InitializeHistory()
   }
   
   conds <- DaparToolshed::design_qf(data)$Condition
@@ -934,7 +934,7 @@ fineTuningPeptAggregation <- function(history,
                                       resComp) {
   method <- match.arg(method)
   if (is.null(history)){
-    history <- MagellanNTK::InitializeHistory()
+    history <- Prostar2::InitializeHistory()
   }
   
   nb_contr <- ncol(resComp$P_Value)
@@ -989,7 +989,7 @@ pvalCalibrationPept <- function(history,
                                 h1concent,
                                 unifunder){
   if (is.null(history)){
-    history <- MagellanNTK::InitializeHistory()
+    history <- Prostar2::InitializeHistory()
   }
   
   if (calibmet == 1) {
@@ -1594,7 +1594,7 @@ FDRPeptCluster <- function(data,
   }
 
   if (is.null(history)){
-    history <- MagellanNTK::InitializeHistory()
+    history <- Prostar2::InitializeHistory()
   }
   
   DaparToolshed::DifferentialAnalysis(data[[length(data)]]) <- pvalTable
@@ -1636,7 +1636,7 @@ FDRPeptAggregation <- function(data,
   }
   
   if (is.null(history)){
-    history <- MagellanNTK::InitializeHistory()
+    history <- Prostar2::InitializeHistory()
   }
   
   DaparToolshed::DifferentialAnalysis(data[[length(data)]]) <- cbind(pvalTable, resComp$logFC, resComp$P_Value)

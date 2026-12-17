@@ -81,7 +81,6 @@ open_dataset_server <- function(
     remoteReset = NULL,
     dataRead = NULL,
     name = "default.name",
-    packages = NULL,
     error_msg = ""
   )
 
@@ -99,8 +98,6 @@ open_dataset_server <- function(
       MagellanNTK::Get_Code_for_ObserveEvent_widgets(names(widgets.default.values)),
       MagellanNTK::Get_Code_for_rv_reactiveValues(),
       MagellanNTK::Get_Code_Declare_rv_custom(names(rv.custom.default.values)),
-      # MagellanNTK::Get_Code_for_dataOut(),
-      # MagellanNTK::Get_Code_for_remoteReset(widgets = TRUE, custom = TRUE, dataIn = 'NULL'),
       sep = "\n"
     )
     eval(str2expression(core))
@@ -112,7 +109,6 @@ open_dataset_server <- function(
 
       rv.custom$dataRead <- NULL
       rv.custom$remoteReset <- remoteReset()
-      # rv.widgets$file <- NULL
       dataOut$trigger <- MagellanNTK::Timestamp()
       dataOut$name <- NULL
       dataOut$dataset <- NULL
@@ -151,12 +147,13 @@ open_dataset_server <- function(
 
     output$packageDataset_UI <- renderUI({
       req(rv.widgets$chooseSource == "packageDataset")
+
       tagList(
-        uiOutput(ns("choosePkg")),
-        uiOutput(ns("chooseDemoDataset")),
-        # uiOutput(ns("linktoDemoPdf"))
-        uiOutput(ns("error_msg_ui")),
-        uiOutput(ns("load_btn_UI"))
+        div(style = "display: flex; gap: 10px;",
+          uiOutput(ns("choosePkg")),
+          uiOutput(ns("chooseDemoDataset")),
+          uiOutput(ns("load_btn_UI"), style = "margin-top: 28px;")),
+        uiOutput(ns("error_msg_ui"))
       )
     })
 
@@ -177,15 +174,8 @@ open_dataset_server <- function(
     output$choosePkg <- renderUI({
       req(rv.widgets$chooseSource == "packageDataset")
 
-      shiny::withProgress(message = "", detail = "", value = 0.5, {
-        shiny::incProgress(0.5, detail = paste0("Searching for ", class, " datasets"))
-        rv.custom$packages <- MagellanNTK::GetListDatasets(class, demo_package)
-      })
-
-      req(rv.custom$packages)
-
       widget <- shiny::selectizeInput(ns("pkg"), "Choose package",
-        choices = c("DaparToolshedData", rv.custom$packages[, "Package"]),
+        choices = c("DaparToolshedData"),
         width = "200px"
       )
 
@@ -197,16 +187,9 @@ open_dataset_server <- function(
       req(rv.widgets$chooseSource == "packageDataset")
       req(rv.widgets$pkg)
       pkgs_require(rv.widgets$pkg)
-
-      req(rv.custom$packages)
       
-      if (rv.widgets$pkg == "DaparToolshedData"){
-        choices <- DaparToolshedData::DaparToolshedData()$Title
-      } else {
-        ind <- which(rv.custom$packages[, "Package"] == rv.widgets$pkg)
-        
-        choices <- rv.custom$packages[ind, "Item"]
-      }
+      choices <- DaparToolshedData::DaparToolshedData()$Title
+      
       widget <- selectInput(ns("demoDataset"),
         "Demo dataset",
         choices = choices,
@@ -216,23 +199,7 @@ open_dataset_server <- function(
       
       MagellanNTK::toggleWidget(widget, is.enabled())
     })
-
-    # observe({
-    #   req(rv.widgets$chooseSource)
-    #   req(rv.widgets$pkg)
-    #   req(rv.widgets$file)
-    #
-    #   cond1 <- rv.widgets$chooseSource == "customDataset" && !is.null(rv.widgets$file$datapath)
-    #   cond2 <- rv.widgets$chooseSource == "packageDataset" && !is.null(rv.widgets$pkg) && rv.widgets$pkg != ""
-    #
-    #   shinyjs::toggleState("load_dataset_btn", condition = cond1 || cond2)
-    # })
-
-
-    # output$linktoDemoPdf <- renderUI({
-    #   req(rv.widgets$demoDataset)
-    #   req(rv.widgets$chooseSource == "packageDataset")
-    # })
+    
     # nocov start
     observeEvent(input$file, {
       print("load start")
@@ -296,7 +263,7 @@ open_dataset_server <- function(
             {
               rv.custom$dataRead <- DaparToolshedData::GetData(rv.widgets$demoDataset)
               # rv.custom$remoteReset <- rv.custom$remoteReset + 1
-  
+
               dataOut$dataset <- rv.custom$dataRead
               dataOut$trigger <- MagellanNTK::Timestamp()
               dataOut$name <- rv.custom$name

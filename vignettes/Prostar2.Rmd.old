@@ -1,0 +1,109 @@
+---
+title: "Prostar2 - Proteomic statistical analysis with R"
+author: 
+- name: Manon Gaudin
+- name: Samuel Wieczorek
+- name: Thomas Burger
+package: Prostar2
+abstract: >
+    This vignette presents the capabilities of the 'MagellanNTK' package, from 
+    the perspective of someone using a data analysis workflow built on top of 
+    'MagellanNTK'. To this end, it presents a dummy data analysis workflow 
+    referred to as "PipelineDemo". This vignette can naturally be used as a 
+    template to derive other vignettes that would accompany new data analysis 
+    workflows deployed with "MagellanNTK"
+date: "`r format(Sys.time(), '%B %d, %Y')`"
+output:
+    BiocStyle::html_document:
+      toc: true
+      highlight: tango
+      number_sections: yes
+      toc_depth: 3
+      theme: united
+      keep_md: true
+      papersize: a4
+vignette: >
+    %\VignetteIndexEntry{MagellanNTK user Manual}
+    %%\VignetteKeywords{Software, Mass Spectrometry, Quantitative, Proteomic}
+    %\VignetteEncoding{UTF-8}
+    %\VignetteEngine{knitr::rmarkdown}
+editor_options: 
+  chunk_output_type: console
+  markdown: 
+    wrap: 72
+---
+
+# Introduction
+
+`Prostar2` is a package for analyzing quantitative data from label-free bottom-up proteomics experiments. It uses `SummarizedExperiment` and `QFeatures` data structures.
+
+Starting from a table of abundance values and associated metdata, `DaparToolshed` proposes functions to build a complete statistical analysis workflow up to the selection of differentially expressed proteins in the contratsted conditions. `DaparToolshed` makes it possible to import data at different levels: precursor, peptide or protein, each requiring specific processing.
+
+This package is used by the `Prostar2` package, which provides a user-friendly graphical interfaces, so that programming skill is not required to achieve the data analysis.
+
+
+Prostar is a software tool for the statistical analysis of quantitative data from discovery proteomics experiments. Its user-friendly, Shiny-based interface provides an accessible workflow for exploring, processing, and performing differential analysis of proteomics datasets.
+
+Prostar brings together established and state-of-the-art data analysis methods in a documented and continuously updated and easy to install environment, making advanced proteomics analysis accessible without requiring extensive programming expertise.
+
+
+## Installation
+
+To install `MagellanNTK`:
+
+```{r install, eval = FALSE}
+if (!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+BiocManager::install("Prostar2")
+```
+
+```{r setup, message = FALSE}
+library(Prostar2)
+```
+
+
+
+
+# Launching single process
+
+
+
+
+```{r launchProcess, message = FALSE, eval = FALSE}
+library(Prostar2)
+
+Prostar2("PipelineProtein_Filtering")
+Prostar2("PipelineProtein_Normalization")
+Prostar2("PipelineProtein_Imputation")
+Prostar2("PipelineProtein_HypothesisTest")
+Prostar2("PipelineProtein_DA")
+```
+
+
+Lorsque l'on lance un seul process, une interface dans la partie Description permet de charger un jeu de données.
+
+
+# Launching a pipeline (a serie of processes)
+
+```{r launchPipeline, message = FALSE, eval = FALSE}
+library(Prostar2)
+Prostar2("PipelineProtein")
+```
+
+
+Lorsque l'on lance un pipeline, l'interface est un peu plus complète que pour un process seul. Dans cette interface, il y a un menu rétractable sur la gauche qui contient plusieurs items :
+* Dataset manager
+  * Open a dataset
+  * Import (convert a csv or Excel file to a *qf file)
+  * Save
+* Run workflow
+  * xxxxx
+  * xxxx
+  * xxxx
+
+
+# Session information {-}
+
+```{r sessioninfo}
+sessionInfo()
+```

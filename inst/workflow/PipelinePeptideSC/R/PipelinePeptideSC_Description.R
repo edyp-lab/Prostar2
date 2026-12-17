@@ -44,7 +44,7 @@ PipelinePeptideSC_Description_server <- function(id,
   widgets.default.values <- NULL
   rv.custom.default.values <- list(
     result_open_dataset = reactive({NULL}),
-    history = MagellanNTK::InitializeHistory()
+    history = Prostar2::InitializeHistory()
   )
   
   ###-------------------------------------------------------------###

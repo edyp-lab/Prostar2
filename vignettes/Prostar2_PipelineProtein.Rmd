@@ -1,0 +1,223 @@
+---
+title: "Prostar2 - PipelineProtein"
+author: 
+- name: Manon Gaudin
+- name: Samuel Wieczorek
+- name: Thomas Burger
+package: Prostar2
+date: "`r format(Sys.time(), '%B %d, %Y')`"
+output:
+    BiocStyle::html_document:
+      toc: true
+      highlight: tango
+      number_sections: yes
+      toc_depth: 3
+      theme: united
+      keep_md: true
+      papersize: a4
+vignette: >
+    %\VignetteIndexEntry{MagellanNTK user Manual}
+    %%\VignetteKeywords{Software, Mass Spectrometry, Quantitative, Proteomic}
+    %\VignetteEncoding{UTF-8}
+    %\VignetteEngine{knitr::rmarkdown}
+editor_options: 
+  chunk_output_type: console
+  markdown: 
+    wrap: 72
+---
+
+# Introduction
+
+## PipelineProtein
+
+xxx
+
+
+## Installation
+
+To install `Prostar2`:
+
+```{r install, eval = FALSE}
+if (!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+BiocManager::install("Prostar2")
+```
+
+```{r setup, message = FALSE}
+library(Prostar2)
+```
+
+
+# Step-by-step discovery of PipelineProtein
+
+## Launch the pipeline
+
+`PipelineProtein` can be launched by typing the following command in a R console:
+
+```{r lanchpipelineprotein, eval = FALSE}
+library(Prostar2)
+
+Prostar2('PipelineProtein')
+```
+
+Running this command will open the pipeline interface.
+
+After a loading screen, the pipeline will be open on the home page (Fig. \@ref(fig:homePage)). 
+
+```{r homePage, results='markup', fig.cap="Home page", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/homePage.png", error = FALSE)
+```
+
+## Open a dataset
+
+When the application opens, no dataset is loaded. To load one, hover over the main sidebar menu and go to 'Dataset' -> 'Open file'. If you haven't exported a dataset from `Prostar2` yet, select the 'package dataset' option in 'Dataset source' to choose one of the datasets included in the `DaparToolshedData` package. For this example, we select the 'Exp1_R25_prot'. For more information about this dataset, please check the <a href="https://bioconductor.org/packages/release/data/experiment/html/DaparToolshedData.html" target="_blank">DaparToolshedData package</a>.
+Once a dataset is chosen, a short summary of the dataset is displayed (Fig. \@ref(fig:opendataset)). 
+
+```{r opendataset, results='markup', fig.cap="Open a dataset", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/UI_mod_open_dataset.png", error = FALSE)
+```
+
+
+## Exploratory Data Analyzer (EDA)
+
+The Exploratory Data Analysis (EDA) tool is designed to provide a range of information and visualizations about the current dataset at any point during the workflow. It allows the dataset to be examined at any stage of the workflow, including its content, the operations that have been performed on it, and the results obtained so far. The EDA tool is accessible at any time during the workflow via the EDA button located in the top-right corner.
+
+It contains 3 tabs:
+
+- **Info**: Presents general information about the dataset (Fig. \@ref(fig:EDA1)).
+- **History**: Displays the dataset history, which include all parameter values recorded during the analysis (Fig. \@ref(fig:EDA2)).
+- **EDA**: Provides various visualizations for exploring the dataset and the results obtained at the any step of the workflow (Fig. \@ref(fig:EDA3)). 
+
+```{r EDA1, results='markup', fig.cap="EDA 'Infos' tab", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/UI_EDA1.png", error = FALSE)
+```
+
+```{r EDA2, results='markup', fig.cap="EDA 'History' tab", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/UI_EDA2.png", error = FALSE)
+```
+
+```{r EDA3, results='markup', fig.cap="EDA 'EDA' tab", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/UI_EDA3.png", error = FALSE)
+```
+
+
+## Workflow
+### 'Description' step
+
+The first step, 'Description', serves as an introduction to the pipeline and displays a brief overview of its purpose. When a dataset is loaded, this step is automatically marked as validated (Fig. \@ref(fig:PipelineProteinDescription)). 
+
+
+```{r PipelineProteinDescription, results='markup', fig.cap="Description step", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/PipelineProtein_Description.png", error = FALSE)
+```
+
+No particular action needs to be taken here. After reading its content, click on the 'Next' button in the timeline of the pipeline so as to change the current step to 'Filtering'.
+
+
+### 'Filtering' step
+
+xxx (Fig. \@ref(fig:PipelineProteinFiltering1))
+
+```{r PipelineProteinFiltering1, results='markup', fig.cap="'Cell metadata filtering' sub-step", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/PipelineProtein_Filtering1.png", error = FALSE)
+```
+
+xxx (Fig. \@ref(fig:PipelineProteinFiltering2))
+
+```{r PipelineProteinFiltering2, results='markup', fig.cap="'Variable filtering' sub-step", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/PipelineProtein_Filtering2.png", error = FALSE)
+```
+
+
+### 'Normalization' step
+
+xxx (Fig. \@ref(fig:PipelineProteinNormalization))
+
+```{r PipelineProteinNormalization, results='markup', fig.cap="'Normalization' sub-step", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/PipelineProtein_Normalization.png", error = FALSE)
+```
+
+
+### 'Imputation' step
+
+xxx (Fig. \@ref(fig:PipelineProteinImputation1))
+
+```{r PipelineProteinImputation1, results='markup', fig.cap="'POV Imputation' sub-step", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/PipelineProtein_Imputation1.png", error = FALSE)
+```
+
+xxx (Fig. \@ref(fig:PipelineProteinImputation2))
+
+```{r PipelineProteinImputation2, results='markup', fig.cap="'MEC Imputation' sub-step", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/PipelineProtein_Imputation2.png", error = FALSE)
+```
+
+
+### 'HypothesisTest' step
+
+xxx (Fig. \@ref(fig:PipelineProteinHypothesisTest))
+
+```{r PipelineProteinHypothesisTest, results='markup', fig.cap="'HypothesisTest' sub-step", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/PipelineProtein_HypothesisTest.png", error = FALSE)
+```
+
+
+### 'DA' step
+
+xxx (Fig. \@ref(fig:PipelineProteinDA1))
+
+```{r PipelineProteinDA1, results='markup', fig.cap="'Pairwise comparison' sub-step", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/PipelineProtein_DA1.png", error = FALSE)
+```
+
+xxx (Fig. \@ref(fig:PipelineProteinDA2))
+
+```{r PipelineProteinDA2, results='markup', fig.cap="'P-value calibration' sub-step", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/PipelineProtein_DA2.png", error = FALSE)
+```
+
+xxx (Fig. \@ref(fig:PipelineProteinDA3))
+
+```{r PipelineProteinDA3, results='markup', fig.cap="'FDR' sub-step", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/PipelineProtein_DA3.png", error = FALSE)
+```
+
+
+### 'Save' step
+
+The last step is called 'Save', which mainly serves as a ending point, with a short text marking the end of the pipeline. Technically, this step does not need to be validated as it does not change the dataset, which can be downloaded in 'Dataset' -> 'Save as'.
+
+
+
+## Other parts of the pipeline 
+### 'Convert' process
+
+The 'Convert' process is accessible from the 'Dataset' -> 'Import' tab. Its purpose is to import data from external formats and convert them into a `MultiAssayExperiment`, which is the format required by the pipeline. This makes it possible to work with raw data files such as .csv, .txt, and other supported formats. Although the 'Convert' process is structured in the same way as a workflow step, with its own sub-steps and interface, it is not part of the workflow itself. Instead, it is a standalone process that belongs to the pipeline and serves as an entry point for preparing datasets before they enter the workflow.
+
+In this pipeline, the 'Convert' process is intentionally left empty and does not perform any conversion. This is by choice, as `PipelineProtein` is intended solely as a demonstration pipeline and does not rely on any real input datasets that would need to be imported or converted (Fig. \@ref(fig:convertProcess)).
+
+```{r convertProcess, results='markup', fig.cap="Convert process", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/convertProcess.png", error = FALSE)
+```
+
+
+### 'Save as' tab
+
+The 'Save as' tab allows to download the dataset at any point during the workflow. Several output formats may be available depending on the configuration. Only validated steps are recorded in the dataset, meaning that any ongoing or unvalidated steps are not included in the exported output. As such, the exported file always corresponds to the last validated state of the workflow, and not any unfinished step.
+
+```{r saveProcess, results='markup', fig.cap="'Save as' tab", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/saveProcess.png", error = FALSE)
+```
+
+
+### 'Manual', 'FAQ' and 'Release Notes' tabs
+
+The 'Manual', 'FAQ', and 'Release Notes' tabs provide access to the pipeline documentation. They contain, respectively, the user manual, frequently asked questions, and the release notes describing changes and updates made to the pipeline over time.
+
+
+
+# Session information {-}
+
+```{r sessioninfo}
+sessionInfo()
+```

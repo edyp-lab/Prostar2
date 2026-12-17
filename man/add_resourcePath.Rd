@@ -7,10 +7,11 @@
 add_resourcePath()
 }
 \value{
-NA
+Invisibly, \code{NULL}. Called for its side effect.
 }
 \description{
-Add resource paths
+Registers the \code{www} and \code{images} directories of the package
+as Shiny resource paths.
 }
 \examples{
 add_resourcePath()

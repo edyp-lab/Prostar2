@@ -44,7 +44,7 @@ PipelinePeptideSC_Save_server <- function(id,
   # but it can be customized
   widgets.default.values <- list()
   rv.custom.default.values <- list(
-    history = MagellanNTK::InitializeHistory()
+    history = Prostar2::InitializeHistory()
   )
   
   ###-------------------------------------------------------------###

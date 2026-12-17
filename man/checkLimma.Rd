@@ -7,13 +7,14 @@
 checkLimma(data)
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}.}
 }
 \value{
-A \code{logical(1)} if limma can be applied
+A \code{logical(1)}, \code{TRUE} if limma can be applied.
 }
 \description{
-Check if limmae can be applied to a dataset
+Checks whether limma can be applied to a dataset, given its
+number of conditions and the level of its experimental design.
 }
 \examples{
 data(subR25prot, package = "DaparToolshed")

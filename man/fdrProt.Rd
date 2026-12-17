@@ -4,30 +4,39 @@
 \alias{fdrProt}
 \title{PipelineProtein FDR sub-step}
 \usage{
-fdrProt(data, history, thpval, FDR, nbSignif, pvalTable)
+fdrProt(data, history = NULL, thpval, FDR, nbSignif, pvalTable)
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}.}
 
-\item{history}{The history}
+\item{history}{A \code{data.frame}, the processing history. If \code{NULL}
+(default), a new history is initialised.}
 
-\item{thpval}{A \code{numeric(1)}, the pval threshold}
+\item{thpval}{A \code{numeric(1)}, the p-value threshold.}
 
-\item{FDR}{A \code{numeric(1)}, the FDR}
+\item{FDR}{A \code{numeric(1)} between 0 and 1, the FDR.}
 
-\item{nbSignif}{A \code{numeric(1)}, the number of significant proteins}
+\item{nbSignif}{A \code{numeric(1)}, the number of significant proteins.}
 
-\item{pvalTable}{A \code{data.frame} containing the p-values, adjusted p-values
-and logFC}
+\item{pvalTable}{A \code{data.frame}, the p-value table to store (see
+\code{\link[=build_pval_table]{build_pval_table()}}).}
 }
 \value{
-A list containing the history
+A \code{list} with two elements:
+\item{data}{The \code{QFeatures} whose last assay contains the differential
+analysis}
+\item{history}{The updated history.}
 }
 \description{
-Do what has to be done at the end of the FDR sub-step of the
-PipelineProtein
+Does what has to be done at the end of the FDR sub-step of
+the PipelineProtein: records the parameters in the history and stores the
+p-value table in the last assay.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+history <- Prostar2::InitializeHistory()
+tab <- data.frame("Col" = rep(NA, nrow(subR25prot[[length(subR25prot)]])))
+fdrProt(subR25prot, history, thpval = 1.3, FDR = 0.05,
+        nbSignif = 42, pvalTable = tab)
 
 }

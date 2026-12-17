@@ -11,17 +11,21 @@ catchToList(expr)
 }
 \value{
 A list with three components:
-\item{value}{The result of the expression. If an error occurs, this will be \code{NULL}.}
-\item{warnings}{A character vector of all warning messages generated during evaluation. \code{NULL} if no warnings issued.}
-\item{error}{A character vector of all error messages generated during evaluation. \code{NULL} if no error occurred.}
+\item{value}{The result of the expression. If an error occurs, this will be
+\code{NULL}.}
+\item{warnings}{A character vector of all warning messages generated during
+evaluation. \code{NULL} if no warnings issued.}
+\item{error}{A character vector of all error messages generated during
+evaluation. \code{NULL} if no error occurred.}
 }
 \description{
 Evaluates an R expression and captures its return value, warnings, and errors
-in a structured list. Useful for logging, testing, or interactive environments
-where you need to inspect the output and messages without stopping execution.
+in a structured list. Useful for logging, testing, or interactive
+environments where you need to inspect the output and messages without
+stopping execution.
 }
 \examples{
-#Capture a successful evaluation
+# Capture a successful evaluation
 catchToList(mean(1:10))
 
 # Capture warnings

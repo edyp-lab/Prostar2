@@ -7,17 +7,22 @@
 GetdatasetToAnalyze(data, comparison)
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}.}
 
-\item{comparison}{A \code{character(1)}, the name of the comparison}
+\item{comparison}{A \code{character(1)}, the name of the comparison
+(\verb{[cond1]_vs_[cond2]} or \verb{[cond]_vs_(all-[cond])}).}
 }
 \value{
-A \code{SummarizedExperiment}
+A \code{SummarizedExperiment}.
 }
 \description{
-Get the dataset with only the conditions of interest
+Gets the last assay of a dataset restricted to the conditions
+of interest of a comparison. For a \code{"OnevsAll"} comparison, the whole assay
+is returned.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+comp <- Get_Pairwisecomparison_Names(getlogFC(subR25prot))[1]
+GetdatasetToAnalyze(subR25prot, comp)
 
 }

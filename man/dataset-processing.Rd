@@ -2,47 +2,52 @@
 % Please edit documentation in R/default_funcs.R
 \name{dataset-processing}
 \alias{dataset-processing}
-\alias{keepDatasets}
-\alias{keepDatasets,list-method}
 \alias{addDatasets}
-\alias{addDatasets,list-method}
+\alias{keepDatasets}
 \title{Datasets processing}
 \usage{
 addDatasets(object, dataset, name, linkcol = NULL)
 
-keepDatasets(object, range = seq(length(object)))
+keepDatasets(object, range = seq_along(object))
 }
 \arguments{
 \item{object}{An object of class \code{QFeatures}.}
 
-\item{dataset}{A \code{SummarizedExperiment} object containing the dataset to be
-added.}
+\item{dataset}{A \code{SummarizedExperiment} object to be added.}
 
-\item{name}{A \code{character(1)} specifying the name of the new assay.}
+\item{name}{A \code{character(1)} giving the name of the new assay. Must not
+already be used by another assay.}
 
-\item{linkcol}{A \code{character(1)} specifying the name of the column from
-rowData to use for the assayLink creation.}
+\item{linkcol}{A \code{character(1)} naming the \code{rowData} column used to create
+the assay link. If \code{NULL}, the \code{idcol} stored in the metadata of the last
+existing assay is used.}
 
-\item{range}{A \code{numeric} vector containing the indices of assays to retain.}
+\item{range}{A \code{numeric} vector of assay indices, or a \code{character} vector of
+assay names, to retain. Defaults to all assays.}
 }
 \value{
 A processed \code{QFeatures} object.
 }
 \description{
-This manual page describes methods for manipulating datasets stored in
-\link[QFeatures:QFeatures]{QFeatures} objects. A \code{QFeatures} object contains a collection of assays,
-each represented as a \code{SummarizedExperiment} object.
-
-The following functions are currently available:
+Methods for manipulating datasets stored in \link[QFeatures:QFeatures]{QFeatures::QFeatures} objects.
+A \code{QFeatures} object contains a collection of assays, each represented as
+a \code{SummarizedExperiment} object.
 
 \describe{
-\item{\code{addDatasets(object, dataset, name)}}{Adds a new dataset (assay) to a
-\code{QFeatures} object and assigns it a user-defined name.}
-\item{\code{keepDatasets(object, range)}}{Keeps only selected datasets (assays)
-from a \code{QFeatures} object and removes all others.}
+\item{\code{addDatasets(object, dataset, name, linkcol)}}{Adds a new dataset
+(assay) to a \code{QFeatures} object under a user-defined name. If possible,
+an assay link is created between the last existing assay and the new one.}
+\item{\code{keepDatasets(object, range)}}{Keeps only the selected datasets
+(assays) and removes all others. The original assay order is preserved.}
 }
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+newSE <- subR25prot[[1]]
+
+qf <- addDatasets(subR25prot, newSE, name = "SE2", linkcol = "Protein_IDs")
+qf
+
+keepDatasets(qf, range = 2)
 
 }

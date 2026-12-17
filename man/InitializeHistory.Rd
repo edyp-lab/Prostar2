@@ -7,10 +7,11 @@
 InitializeHistory()
 }
 \value{
-An empty \code{data.frame} with 4 columns ('Step', 'Substep', 'Parameter' and 'Value')
+An empty \code{data.frame} with 4 character columns (\code{Step}, \code{Substep},
+\code{Parameter} and \code{Value}).
 }
 \description{
-This function initializes the history.
+Initializes an empty history.
 }
 \examples{
 InitializeHistory()

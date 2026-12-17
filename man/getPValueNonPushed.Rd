@@ -7,15 +7,16 @@
 getPValueNonPushed(pval)
 }
 \arguments{
-\item{pval}{A vector of p-values}
+\item{pval}{A \code{numeric()}, a vector of p-values.}
 }
 \value{
-A vector of p-values
+A \code{numeric()}, the p-values that were not pushed.
 }
 \description{
-Get p-values that were not pushed
+Removes the pushed p-values. Pushed p-values are the ones
+strictly greater than 1 (see \code{\link[=pushPvalues]{pushPvalues()}}). Missing values are kept.
 }
 \examples{
-NULL
+getPValueNonPushed(c(0.01, 1.00000000001, 0.5, NA))
 
 }

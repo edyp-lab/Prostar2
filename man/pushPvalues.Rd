@@ -7,28 +7,51 @@
 pushPvalues(data, ind, command, query, comparison, dt, pushed)
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{SummarizedExperiment} containing the hypothesis test
+results (see \code{\link[DaparToolshed:HypothesisTest]{DaparToolshed::HypothesisTest()}}).}
 
-\item{ind}{The p-values to push}
+\item{ind}{A \code{numeric()}, the row indices of the selected proteins.}
 
-\item{command}{A \code{character(1)}, the command}
+\item{command}{A \code{character(1)}: \code{"delete"} pushes the selected proteins,
+\code{"keep"} pushes all the others.}
 
-\item{query}{A \code{character(1)}, the query}
+\item{query}{A \code{character(1)}, the query used to select the proteins.}
 
-\item{comparison}{A \code{character(1)}, the name of the comparison}
+\item{comparison}{A \code{character(1)}, the name of the comparison.}
 
-\item{dt}{A \code{data.frame}, the pushed p-values dt}
+\item{dt}{A \code{data.frame}, the table of the pushed p-values operations.}
 
-\item{pushed}{A \code{list} with pushed p-values in the differents comparisons}
+\item{pushed}{A \code{list} of the row indices of the proteins pushed so far,
+named by comparison.}
 }
 \value{
-A \code{list} containing the data, the pushed p-values dt and the pushed
-list
+A \code{list} with three elements: \code{data} (updated), \code{dt} (with one more
+row: comparison, query, number pushed, total pushed and total non pushed)
+and \code{pushed} (updated).
 }
 \description{
-Pusing p-values
+Pushes p-values: the p-values of the selected proteins
+(\code{command = "delete"}) or of all the other proteins (\code{command = "keep"})
+are set to a value slightly above 1, which marks them as pushed. The table
+and the list of pushed proteins are updated accordingly.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+idx <- which(is.na(SummarizedExperiment::assay(subR25prot[[length(subR25prot)]])))
+SummarizedExperiment::assay(subR25prot[[length(subR25prot)]])[idx] <- 0
+res <- hypothesisTestProt(subR25prot,
+                          method = "ttests",
+                          logFC_thr = 1,
+                          design = "OnevsOne",
+                          ttest_type = "Welch",
+                          swap = c(FALSE))
+df <- cbind(res$AllPairwiseComp$logFC, res$AllPairwiseComp$P_Value)
+DaparToolshed::HypothesisTest(subR25prot[[length(subR25prot)]]) <- as.data.frame(df)
+last_se <- subR25prot[[length(subR25prot)]]
+dt <- data.frame(comparison = "-", query = "-", nbPushed = "0", 
+                 TotalPushed = "0", TotalNonPushed = nrow(last_se), 
+                 stringsAsFactors = FALSE)
+pushPvalues(last_se, ind = c(1, 4), command = "delete", query = "my query", 
+            comparison = "A_vs_B", dt = dt, pushed = list())
 
 }

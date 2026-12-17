@@ -7,15 +7,16 @@
 checkNA(data, i = NULL)
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}.}
 
-\item{i}{The index or name of the assay to check}
+\item{i}{A \code{numeric(1)} (index) or \code{character(1)} (name) identifying the
+assay to check. Defaults to the last assay.}
 }
 \value{
-A \code{logical(1)}
+A \code{logical(1)}: \code{TRUE} if the assay contains at least one \code{NA}.
 }
 \description{
-Check whether there is missing values in a SE assay
+Checks whether an assay contains missing values.
 }
 \examples{
 data(subR25prot, package = "DaparToolshed")

@@ -98,7 +98,7 @@ PipelineProtein_DA_server <- function(
 
   # Default values for reactive values
   rv.custom.default.values <- list(
-    history = MagellanNTK::InitializeHistory(),
+    history = Prostar2::InitializeHistory(),
     resAnaDiff = NULL,
     res_AllPairwiseComparisons = NULL,
     comparisonNames = NULL,
@@ -197,10 +197,8 @@ PipelineProtein_DA_server <- function(
         )
 
         # Get logfc threshold from Hypothesis test dataset
-        history_tmp <- DaparToolshed::paramshistory(last_se)
-        ind_logFC <- which(history_tmp[, "Parameter"] == "thlogFC")
-        rv.custom$thlogfc <- as.numeric(history_tmp[ind_logFC, "Value"])
-
+        rv.custom$thlogfc <- get_param_history(rv$dataIn, "Fold-change threshold")
+        
         # Initialize push p-value table
         rv.custom$Pairwisecomparison_pushPval_SummaryDT <- data.frame(
           comparison = "-",

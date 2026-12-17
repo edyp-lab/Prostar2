@@ -7,21 +7,22 @@
 countPattern(dataSE, pattern, level = NULL)
 }
 \arguments{
-\item{dataSE}{A \code{SummarizedExperiment}}
+\item{dataSE}{A \code{SummarizedExperiment}.}
 
-\item{pattern}{A \code{character(1)}, pattern to count}
+\item{pattern}{A \code{character(1)}, the metacell tag (or pattern) to count.}
 
-\item{level}{Dataset level}
+\item{level}{A \code{character(1)}, the dataset level. Defaults to the type of
+\code{dataSE} (see \code{\link[DaparToolshed:typeDataset]{DaparToolshed::typeDataset()}}).}
 }
 \value{
-A \code{numeric(1)}
+A \code{numeric(1)}, the number of matching cells.
 }
 \description{
-Count the number of occurence of a selected metacell tag
+Counts the number of cells of a dataset which match a given
+metacell tag.
 }
 \examples{
 data(subR25prot, package = "DaparToolshed")
-countPattern(subR25prot[[length(subR25prot)]],
-               pattern = "Missing POV")
+countPattern(subR25prot[[length(subR25prot)]], pattern = "Missing POV")
 
 }

@@ -7,17 +7,19 @@
 GetHistory(dataIn, x)
 }
 \arguments{
-\item{dataIn}{An instance of \code{MultiAssayExperiment} class}
+\item{dataIn}{A \code{QFeatures} (or \code{MultiAssayExperiment}), or NULL.}
 
-\item{x}{The name of a slot in the object}
+\item{x}{A \code{character(1)}: the name of an assay, \code{"Description"} (the
+history of the \code{"Convert"} assay) or \code{"Save"} (no history).}
 }
 \value{
-A \code{data.frame()}
+A \code{data.frame}, or \code{NULL} if there is no history for \code{x}.
 }
 \description{
-Get the history of an assay
+Gets the parameters history stored in an assay.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+GetHistory(subR25prot, "Convert")
 
 }

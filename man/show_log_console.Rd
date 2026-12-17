@@ -19,38 +19,48 @@ show_log_console(
 )
 }
 \arguments{
-\item{expr}{Part of the code to get the logs from}
+\item{expr}{The code to get the logs from.}
 
-\item{id_notif}{Id of where the messages should be displayed}
+\item{id_notif}{A \code{character(1)}, the id of the HTML element in which the
+logs are displayed (see \code{\link[shinyjs:html]{shinyjs::html()}}). If \code{NULL}, nothing is
+displayed in the app.}
 
-\item{cond_info}{A \code{logical(1)}, whether the messages should be displayed}
+\item{cond_info}{A \code{logical(1)}, whether the messages are displayed.}
 
-\item{cond_warning}{A \code{logical(1)}, whether the warnings should be displayed}
+\item{cond_warning}{A \code{logical(1)}, whether the warnings are displayed.}
 
-\item{cond_error}{A \code{logical(1)}, whether the errors should be displayed}
+\item{cond_error}{A \code{logical(1)}, whether the errors are displayed.}
 
-\item{color_info}{A \code{characer(1)}, color of the messages}
+\item{color_info}{A \code{characer(1)}, the color of the messages.}
 
-\item{color_warning}{A \code{characer(1)}, color of the warnings}
+\item{color_warning}{A \code{characer(1)}, the color of the warnings.}
 
-\item{color_error}{A \code{characer(1)}, color of the errors}
+\item{color_error}{A \code{characer(1)}, the color of the errors.}
 
-\item{new_first}{A \code{logical(1)}, whether the newest messages should be
-diplayed on top of the others}
+\item{new_first}{A \code{logical(1)}, whether the newest logs are displayed on
+top of the older ones.}
 
-\item{console_message}{A \code{logical(1)}, whether all info should be also
-displayed in the console or hidden}
+\item{console_message}{A \code{logical(1)}, whether all info are also displayed
+in the console or hidden.}
 
 \item{prefix}{A \code{character(1)}, text to display at the beginning of every
-info}
+log (e.g. \code{"Imputation"} gives \code{"[Imputation-INFO]"}).}
 }
 \value{
-A reactive value
+A \code{character} vector with the logs as HTML strings, ordered
+according to \code{new_first} (\code{character(0)} if there are none).
 }
 \description{
-Show R logs in a console in shiny
+Evaluates an expression and captures its messages, warnings
+and errors. They are displayed, with a timestamp and a color, in the app
+(in the element \code{id_notif}) and/or in the R console. The value of \code{expr} is
+not returned: use it for code whose results are assigned as a side effect.
+Errors in \code{expr} are caught and reported, not re-thrown.
 }
 \examples{
-NULL
+logs <- show_log_console({message("Starting")
+                         warning("Something looks odd")
+                         }, prefix = "Demo")
+logs
 
 }

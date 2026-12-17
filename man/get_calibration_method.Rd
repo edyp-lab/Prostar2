@@ -7,17 +7,22 @@
 get_calibration_method(calibration_method, numeric_value = NULL)
 }
 \arguments{
-\item{calibration_method}{A \code{character(1)}, the calibration method}
+\item{calibration_method}{A \code{character(1)}, the calibration method.}
 
-\item{numeric_value}{A \code{numeric(1)}, the pi0 value if needed}
+\item{numeric_value}{A \code{numeric(1)} between 0 and 1, the pi0 value. Required
+for \code{calibration_method = "numeric value"}.}
 }
 \value{
-A \code{character(1)} or a \code{numeric(1)} containing the calibration method
+\code{1} for \code{"Benjamini-Hochberg"}, \code{numeric_value} for
+\code{"numeric value"}, and the method name (a \code{character(1)}) otherwise.
 }
 \description{
-Get the calibration method
+Converts a calibration method chosen by the user into the
+value expected by the computation of the adjusted p-values.
 }
 \examples{
 get_calibration_method("Benjamini-Hochberg")
+get_calibration_method("numeric value", 0.8)
+get_calibration_method("abh")
 
 }

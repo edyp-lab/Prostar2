@@ -2,34 +2,28 @@
 % Please edit documentation in R/Prostar2.R
 \name{Prostar2}
 \alias{Prostar2}
-\title{xxx}
+\title{Launch Prostar2}
 \usage{
-Prostar2(
-  wf.name = NULL,
-  convert.name = "PipelineProtein_Convert",
-  usermod = "user",
-  verbose = FALSE
-)
+Prostar2(wf.name = NULL)
 }
 \arguments{
-\item{wf.name}{xxx}
-
-\item{convert.name}{xxx}
-
-\item{usermod}{xxx}
-
-\item{verbose}{xxx}
+\item{wf.name}{A \code{character(1)}, the name of the workflow to launch: a
+whole pipeline (e.g. \code{"PipelineProtein"}) or one of its processes
+(e.g. \code{"PipelineProtein_Filtering"}). Defaults to \code{"PipelineProtein"}.}
 }
 \value{
-NA
+The value returned by \code{\link[MagellanNTK:MagellanNTK]{MagellanNTK::MagellanNTK()}} (the Shiny
+application, which is run when printed in an interactive session).
 }
 \description{
-xxxx
+Launches the Prostar2 application, or one of its processes,
+through \code{\link[MagellanNTK:MagellanNTK]{MagellanNTK::MagellanNTK()}}. Workflows are looked up in the
+\code{workflow} directory of the package: the directory is the part of the
+workflow name before the first underscore (e.g.
+\code{"PipelineProtein_Filtering"} is searched in \code{workflow/PipelineProtein}).
 }
 \examples{
 if (interactive()){
-library(Prostar2)
-library(MagellanNTK)
 Prostar2("PipelineProtein")
 Prostar2("PipelineProtein_Filtering")
 Prostar2("PipelineProtein_Normalization")

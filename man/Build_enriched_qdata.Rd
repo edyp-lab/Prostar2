@@ -2,22 +2,27 @@
 % Please edit documentation in R/utils.R
 \name{Build_enriched_qdata}
 \alias{Build_enriched_qdata}
-\title{xxxx}
+\title{Build enriched quantitative data}
 \usage{
-Build_enriched_qdata(obj.se, digits = NULL)
+Build_enriched_qdata(obj.se, digits = 2)
 }
 \arguments{
-\item{obj.se}{xx}
+\item{obj.se}{A \code{SummarizedExperiment}.}
 
-\item{digits}{xxx}
+\item{digits}{A \code{numeric(1)}, the number of decimal places used to round
+the quantitative data. Defaults to 2.}
 }
 \value{
-NA
+A \code{data.frame} with the rounded quantitative columns followed by
+one metacell column per quantitative column.
 }
 \description{
-xxxx
+Builds a table with the quantitative data followed by the
+corresponding metacell tags (used to color the cells of a table). If the
+dataset has no metacell information, the tag columns are filled with \code{NA}.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+head(Build_enriched_qdata(subR25prot[[1]]))
 
 }

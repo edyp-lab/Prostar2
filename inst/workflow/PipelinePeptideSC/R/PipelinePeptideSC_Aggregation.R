@@ -104,7 +104,7 @@ PipelinePeptideSC_Aggregation_server <- function(id,
   rv.custom.default.values <- list(
     result_open_dataset = reactive({NULL}),
     
-    history = MagellanNTK::InitializeHistory(),
+    history = Prostar2::InitializeHistory(),
     nbEmptyLines = NULL,
     temp.aggregate = NULL,
     AggregProtStatsPept = NULL,

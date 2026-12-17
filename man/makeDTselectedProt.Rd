@@ -7,20 +7,33 @@
 makeDTselectedProt(pval_table, view_adj, comparison)
 }
 \arguments{
-\item{pval_table}{A \code{data.frame} containing the p-values, adjusted p-values
-and logFC}
+\item{pval_table}{A \code{data.frame}, as returned by \code{\link[=build_pval_table]{build_pval_table()}}.}
 
-\item{view_adj}{A \code{logical(1)}, whether to show the adjusted p-values or not}
+\item{view_adj}{A \code{logical(1)}. If \code{TRUE}, the adjusted p-values are shown
+and the table is sorted by increasing adjusted p-value. If \code{FALSE}, the
+\code{-log10} p-values and adjusted p-values are hidden and the table can be
+sorted by the user.}
 
-\item{comparison}{A \code{character(1)}, the name of the comparison}
+\item{comparison}{A \code{character(1)}, the name of the comparison.}
 }
 \value{
-A DT::datatable
+A \code{datatable}.
 }
 \description{
-Make the DT of selected proteins
+Makes the interactive table of the selected proteins.
+Differential proteins are highlighted.
 }
 \examples{
-NULL
+data(subR25prot, package = "DaparToolshed")
+idx <- which(is.na(SummarizedExperiment::assay(subR25prot[[length(subR25prot)]])))
+SummarizedExperiment::assay(subR25prot[[length(subR25prot)]])[idx] <- 0
+res <- hypothesisTestProt(subR25prot, method = "ttests", logFC_thr = 1,
+                          design = "OnevsOne", ttest_type = "Welch",
+                          swap = c(FALSE))
+df <- cbind(res$AllPairwiseComp$logFC, res$AllPairwiseComp$P_Value)
+DaparToolshed::HypothesisTest(subR25prot[[length(subR25prot)]]) <- as.data.frame(df)
+tab <- build_pval_table(subR25prot[[length(subR25prot)]], "25fmol_vs_10fmol", 
+                        thlogfc = 1, thpval = 1.3, calibration_method = 1)
+makeDTselectedProt(tab, view_adj = TRUE, comparison = "25fmol_vs_10fmol")
 
 }

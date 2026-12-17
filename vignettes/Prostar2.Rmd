@@ -1,88 +1,287 @@
 ---
-title: "Protein workflow with Prostar2"
+title: "Prostar2 - Proteomic statistical analysis with R"
 author: 
 - name: Manon Gaudin
 - name: Samuel Wieczorek
 - name: Thomas Burger
 package: Prostar2
-date: "`r Sys.Date()`"
+date: "`r format(Sys.time(), '%B %d, %Y')`"
 output:
     BiocStyle::html_document:
-        self_contained: false
-        highlight: tango
-        toc_float: true
+      toc: true
+      highlight: tango
+      number_sections: yes
+      toc_depth: 3
+      theme: united
+      keep_md: true
+      papersize: a4
 vignette: >
-    %\VignetteIndexEntry{Protein workflow with Prostar2}
-    %\VignetteEngine{knitr::rmarkdown}
-    %%\VignetteKeywords{Mass Spectrometry, Quantitative}
+    %\VignetteIndexEntry{MagellanNTK user Manual}
+    %%\VignetteKeywords{Software, Mass Spectrometry, Quantitative, Proteomic}
     %\VignetteEncoding{UTF-8}
+    %\VignetteEngine{knitr::rmarkdown}
+editor_options: 
+  chunk_output_type: console
+  markdown: 
+    wrap: 72
 ---
-
-```{r style, echo = FALSE, results = 'asis'}
-BiocStyle::markdown()
-```
-
-```{r setups, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
-set.seed(123)
-```
-
-
 
 # Introduction
 
-`Prostar2` is a package for analyzing quantitative data from label-free bottom-up proteomics experiments. It uses `MultiAssayExperiment`, `SummarizedExperiment` and `QFeatures` data structures.
+## Objectives of the vignette
 
-Starting from a table of abundance values and associated metdata, `DaparToolshed` proposes functions to build a complete statistical analysis workflow up to the selection of differentially expressed proteins in the contratsted conditions. `DaparToolshed` makes it possible to import data at different levels: precursor, peptide or protein, each requiring specific processing.
+The package `MagellanNTK` is a Shiny application which provides the infrastructure for the configuration, the execution and the surveillance of a defined sequence of computational tasks for data analysis, hereafter called "pipelines". It builds graphical pipelines based on third party packages, developed as Shiny modules.
 
-This vignette describes a complete precursor- or peptide-level workflow.
+The main vignette accompanying `MagellanNTK` is referred to as "Build a pipeline with MagellanNTK" and is intended for bioinformaticians seeking to deploy application-specific pipelines using `MagellanNTK`; and which will subsequently be used by a pool of data analysts. Such application-specific pipelines may be complex enough to require their own vignette, explaining both the specificities of the pipeline, and some general concerns that are shared by all MagellanNTK-based pipelines. This vignette mimics such a situation by describing a simple pipeline termed `PipelineDemo`, which illustrates the capabilities of `MagellanNTK`. Therefore, this vignette fulfils two goals: First it provides a literate counterpart to the `PipelineDemo` illustration of `MagellanNTK` capabilities. Second, it provides a template that can be used by bioinformaticians deploying a pipeline, so that they can more easily document it and facilitate its handling by the targeted users.
 
-This package is used by the `Prostar2` package, which provides a user-friendly graphical interfaces, so that programming skill is not required to achieve the data analysis.
 
+## Intuitive overview of the PipelineDemo app
+
+Contrarily to most "real" `MagellanNTK` pipelines, which should be build using third party Shiny modules, the 'PipelineDemo' example pipeline is provided within the `MagellanNTK` package. Its code is stored in the folder 'inst/workflow/PipelineDemo'. It is a toy pipeline which allows the user to generate data, to apply a couple of preprocessing steps, and finally, to perform cluster analysis. These steps appear in the timeline of the graphical user interface, where they are preceded by a 'Description' step and a 'Save' step that respectively define the beginning and the end of the pipeline.
+
+Before delving into the details of this toy pipeline, let us define some specific `MagellanNTK` features.
+
+
+## Installation
+
+To install `MagellanNTK`:
+
+```{r install, eval = FALSE}
+if (!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+BiocManager::install("Prostar2")
+```
 
 ```{r setup, message = FALSE}
 library(Prostar2)
 ```
 
 
+# General functionnalites
+
+## Jargon
+
+The key terms used throughout this documentation are defined as follow (Fig. \@ref(fig:keytermsOrganisation)):
+
+- **Pipeline**: The complete structure that includes the workflow together with all related elements (e.g., FAQ, Convert module, etc).
+- **Workflow**: The ordered sequence of steps of the pipeline.
+- **Step (or process)**: An individual step within a workflow.
+- **Sub-step**: An individual step within a process. A step may have as many sub-step as needed.
+
+```{r keytermsOrganisation, results='markup', fig.cap="Visual representation of key terms", echo=FALSE, fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/keytermsOrganisation.png", error = FALSE)
+```
+
+Workflow steps are always organized linearly, meaning they follow a predefined order and can only be executed sequentially. However, non-mandatory steps may be skipped if needed. The same logic applies to the sub-steps within each step. This structure helps ensure the consistency and quality of the analysis while guiding users through a validated statistical workflow.
 
 
-# Launching single process
+## Timelines
+
+Each step or sub-step is tagged with various **states**, which can change during the workflow:
+
+* **Enabled/Disabled**: Indicates whether a step or sub-step can currently be executed, i.e., whether its UI is active or inactive.
+* **Mandatory/Not mandatory**: Indicates whether a step or sub-step must be completed before continuing the workflow. Mandatory steps cannot be skipped. As long as a mandatory step/sub-step remains pending, all subsequent steps/sub-steps are disabled. Once validated, the following steps/sub-steps become enabled, up to the next mandatory one, if applicable.
+* **Validated/Pending/Skipped**: Describes the execution status of a step or sub-step. A step/sub-step can be validated if completed, pending if not yet executed, or skipped if bypassed. Skipping is only possible for non-mandatory steps/sub-steps and occurs when a later step/sub-step has been validated.
+
+The state of a step or sub-step can be observed on the timeline. 
+
+Timelines provide a graphical representation of the steps or sub-steps that make up the workflow or a process. Each step is represented by a node displayed as a bullet labeled with its corresponding name. The appearance of each node reflects the state of the associated step:
+
+* **Line style**: Solid for enabled steps, dashed for disabled steps.
+* **Line color**: Red for mandatory steps, black for non-mandatory steps.
+* **Fill color**: White for pending steps, green for validated steps, and grey for skipped steps.
+
+The possible states are the following:
+
+|                              Bullet                              |   Property    |  State   | Validated/Pending/Skipped |
+|:-------------------:|:---------------:|:---------------:|:---------------:|
+| ![](figs/bullet_mandatory_enabled_undone.png){width="40"}  |  Mandatory | Enabled |   Pending    |
+| ![](figs/bullet_mandatory_disabled_undone.png){width="40"}  |  Mandatory | Disabled |   Pending    |
+| ![](figs/bullet_mandatory_disabled_done.png){width="40"}        |   Mandatory   | Disabled  |   Validated    |
+| ![](figs/bullet_Notmandatory_enabled_undone.png){width="40"}  |  Not Mandatory | Enabled |   Pending    |
+| ![](figs/bullet_Notmandatory_disabled_undone.png){width="40"}  |  Not Mandatory | Disabled |   Pending    |
+| ![](figs/bullet_Notmandatory_disabled_done.png){width="40"}        |   Not Mandatory   | Disabled  |   Validated    |
+| ![](figs/bullet_Notmandatory_disabled_skipped.png){width="40" } |  Not Mandatory | Disabled |    Skipped     |
 
 
+At any point during the workflow, the current step or sub-step is underlined. The underlined sub-step, its related step and its related process are referred to as **active**. 
 
 
-```{r launchProcess, message = FALSE, eval = FALSE}
-library(Prostar2)
+Two distinct timelines are displayed in the interface. The first one, located at the top of the screen, is the horizontal workflow timeline, which contains all steps of the workflow. The second one, located in the process sidebar on the left, is a vertical timeline displaying all sub-steps of the currently active step. Everything described previously applies to both timelines.
 
-Prostar2("PipelineProtein_Filtering")
-Prostar2("PipelineProtein_Normalization")
-Prostar2("PipelineProtein_Imputation")
-Prostar2("PipelineProtein_HypothesisTest")
-Prostar2("PipelineProtein_DA")
+
+In the example in Fig. \@ref(fig:timelinelayout), the different steps of `PipelineProtein` are displayed in the horizontal timeline at the top. The current step is 'HypothesisTest', indicated by the underline beneath its name, and its sub-steps are displayed in the vertical timeline on the left, with 'Description' being the current sub-step. 
+
+In Fig. \@ref(fig:timelinelayout), the workflow timeline indicates that the mandatory 'Description' step and the 'Imputation' step have already been validated, whereas the 'Filtering' and 'Normalization' steps have been skipped. The next enabled step is 'HypothesisTest', which is mandatory and still pending. As a result, the 'DA' step remains disabled, as indicated by the dotted line.
+
+```{r timelinelayout, results='markup', fig.cap="(a) Horizontal workflow timeline, (b) Vertical step timeline", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/timelinelayout.png", error = FALSE)
 ```
 
 
-Lorsque l'on lance un seul process, une interface dans la partie Description permet de charger un jeu de données.
+
+## Navigation
+
+In `Prostar2`, every part of a pipeline remains accessible at all times. However, most of these, including the workflow itself, are disabled until a dataset is loaded. This ensures that the analysis can only begin when a valid dataset has been provided. 
+
+A workflow always starts with the 'Description' step, which must be validated before subsequent steps become enabled. It then follows a strictly linear structure, meaning that each step must be executed in a predefined order, never in parallel or using an other order. However, some steps or sub-steps may be skipped if they are not mandatory. 
+
+The navigation in the workflow is flexible. It is always possible to move between any steps or sub-steps at any time, even if they are disabled. This makes it possible to explore upcoming steps of the workflow or look at previous results or parameters, without affecting the current state or execution of the workflow.
+
+When a step is validated, it is marked as validated and becomes disabled. At the same time, all subsequent steps are automatically enabled up to the next mandatory step, if one exists. 
+
+A step can only be executed once. If a mistake has been made or the parameters should be changed, the step must be reset (see Section 3.1). This restores both the dataset and the step to the state they were in before the step was run. The step is re-enabled and all widgets return to their default values. Resetting a step automatically resets all subsequent steps. Individual sub-steps cannot be reset independently, reset applies to the entire step at once.
+
+If a dataset that has already passed either fully or partially through the pipeline is loaded, it retains information about which steps and sub-steps have already been validated. As a result, the workflow automatically marks those steps as validated and resumes from the next pending step.
 
 
-# Launching a pipeline (a serie of processes)
 
-```{r launchPipeline, message = FALSE, eval = FALSE}
-library(Prostar2)
-Prostar2("PipelineProtein")
+## Data format requirements
+
+`Prostar2` relies on `QFeatures` (QF) objects to store and manage data throughout the pipeline. An QF can be viewed as a container that holds one or more datasets, called `SummarizedExperiment` (SE). At each step, rather than modifying an existing dataset, the results of the process is added to the QF as a new SE. As a result, all intermediate and final results are stored in a single object. Thus, this structure makes it possible to keep track of the different steps of the analysis while preserving previous results. 
+
+Because the pipeline is built around this format, datasets must be available as QF objects before they can be processed. However, it is not necessary for the original data to already be in this format. The 'Convert' process can be configured to import other file types (such as .csv or .txt) and convert them into a valid QF, making them compatible with the rest of the pipeline. 
+
+Along with adding a new SE at the end of each step, the values of the parameters used during the analysis are recorded in a history table (Fig. \@ref(fig:history)). This history provides a complete record of the actions performed on the dataset, making it possible to review the entire analysis and ensure full traceability of the workflow. Each entry in the history contains the name of the step, the name of the sub-step, the parameter name, and its corresponding value.
+
+```{r history, results='markup', fig.cap="History table", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/history.png", error = FALSE)
 ```
 
 
-Lorsque l'on lance un pipeline, l'interface est un peu plus complète que pour un process seul. Dans cette interface, il y a un menu rétractable sur la gauche qui contient plusieurs items :
-* Dataset manager
-  * Open a dataset
-  * Import (convert a csv or Excel file to a *qf file)
-  * Save
-* Run workflow
-  * xxxxx
-  * xxxx
-  * xxxx
+
+## General user interface 
+
+The user interface is divided into two main sections (Fig. \@ref(fig:mainInterface)):
+
+- **The main sidebar**, located on the left, which provides access to the general menus.
+- **The main interface**, which displays the pipeline.
+
+```{r mainInterface, results='markup', fig.cap="General user interface: (a) Main sidebar, (b) Main interface", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/mainInterface.png", error = FALSE)
+```
+
+
+### Main sidebar 
+
+The main sidebar, located on the left side of the general interface, provides access to the general menus. It automatically expands when the mouse cursor hovers over it and collapses otherwise. The sidebar is organized into several main menus, each of which may contains submenus (Fig. \@ref(fig:menuSidebar)).
+
+```{r menuSidebar, results='markup', fig.cap="The general menus of the main sidebar", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/menuSidebar.png", error = FALSE)
+```
+
+The different menus are as follows:
+
+- **Home**: Displays general information about the pipeline.
+  
+- **Dataset**:
+  - **Open file**: Allows a dataset to be loaded into the pipeline, either from a local file or from an existing dataset provided by a selected package.
+  - **Import**: Provides access to the conversion module, which can be used to transform external data files into a compatible format.
+  - **Save as**: Allows the current dataset to be exported.
+  
+- **Workflow**:
+  - **Run**: Opens the workflow interface. This interface is always accessible, even when no dataset has been loaded. In that case, all widgets remain disabled until a valid dataset is available.
+  - **FAQ**: Displays the FAQ document associated with the current pipeline.
+  - **Manual**: Opens the user manual for the current pipeline.
+  - **Release notes**: Displays the release notes associated with the current pipeline.
+
+
+### Main interface
+
+The content of the main panel depends on the selected menu. In most cases, the interface remains relatively simple and contains only a few elements. However, within a workflow, this interface is more elaborate and include elements related to the execution and navigation of the workflow.
+
+The interface within a workflow contains 3 parts (Fig. \@ref(fig:mainInterfaceGeneral)):
+
+- **Process sidebar**
+- **Workflow header**
+- **Content area**
+
+```{r mainInterfaceGeneral, results='markup', fig.cap="Main interface during a workflow: (a) Process sidebar, (b) Workflow header, (c) Content area", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/mainInterfaceGeneral.png", error = FALSE)
+```
+
+#### Process sidebar
+
+The process sidebar separates into 3 parts (Fig. \@ref(fig:mainInterfaceSidebar)): 
+
+- The **pipeline name**: The name of the current pipeline. 
+- The **process timeline**: The timeline of the current process (see Section 2.2), as well as the buttons used to navigate through and reset the process. 
+- The **parameters**: The parameters and associated widgets for the current process.
+
+The process timeline is specific to each process, while the parameters vary across sub-steps.
+
+```{r mainInterfaceSidebar, results='markup', fig.cap="Composition of the process sidebar: (a) Pipeline name, (b) Process timeline, (c) Parameters", echo=FALSE, out.width='40%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/mainInterfaceSidebar.png", error = FALSE)
+```
+
+There are 5 navigation buttons (Fig. \@ref(fig:mainInterfaceSidebarButtons)). The first and last ones are respectively the 'Previous' and 'Next' buttons, which allow navigation to the previous or next sub-step within the current step. The 'Reset' button is used to reset the current step (see Section 4.1). The 'Run' and 'Run ->' button are both used to validate the current sub-step, but differ in behavior: 'Run' simply validates the sub-step, whereas 'Run ->' validates the sub-step and automatically moves to the next sub-step.
+
+```{r mainInterfaceSidebarButtons, results='markup', fig.cap="The process sidebar's buttons: (a) 'Previous' button, (b) 'Reset' button, (c) 'Run' button, (d) 'Run ->' button, (e) 'Next' button", echo=FALSE, out.width='50%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/mainInterfaceSidebarButtons.png", error = FALSE)
+```
+
+#### Workflow header
+
+The workflow header contains 2 parts (Fig. \@ref(fig:mainInterfaceHeader)): 
+
+- The **workflow timeline**: The timeline of the current workflow (see Section 2.2), as well as the buttons used to navigate through the workflow. 
+- The **EDA button**: The button to access the Exploratory Data Analyzer (EDA) (see Section 3.3).
+
+```{r mainInterfaceHeader, results='markup', fig.cap="Composition of the workflow header: (a) Workflow timeline, (b) EDA button", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/mainInterfaceHeader.png", error = FALSE)
+```
+
+There are 3 navigation buttons (Fig. \@ref(fig:mainInterfaceHeaderButtons)). The first one is the 'Go back to start' button, which allows to return to the 'Description' step in a single click. The other two buttons are used to navigate forward or backward in the workflow.
+
+```{r mainInterfaceHeaderButtons, results='markup', fig.cap="The workflow header's buttons: (a) 'Go back to start' button, (b) 'Previous' and 'Next' buttons", echo=FALSE, out.width='40%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/mainInterfaceHeaderButtons.png", error = FALSE)
+```
+
+#### Content area
+
+The content area is the section of the interface where tables or graphical outputs (such as plots) are displayed throughout the workflow (Fig. \@ref(fig:mainInterfaceGeneral) (c)).
+
+
+# Other functionalities
+
+## Resetting a step
+
+If, at any point, an incorrect parameter is selected or you wish to try a different configuration, a process can be reset using the 'Reset' button. Resetting a process restores it to its default state, as if it were being launched for the first time. This action also resets all downstream processes in the workflow and removes any SummarizedExperiment created by those processes. As a result, the dataset is reverted to its initial state, as if the process had never been executed, allowing the analysis anterior from that point (Fig. \@ref(fig:resetastepbef) and \@ref(fig:resetastepaft)).
+
+Please note that this action is irreversible. If the pipeline is reset unintentionally, the analysis will need to be restarted from that point onward.
+
+```{r resetastepbef, results='markup', fig.cap="Before resetting the 'HypothesisTest' process from 'PipelineProtein' pipeline ", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/beforeResetingProcess.png", error = FALSE)
+```
+
+```{r resetastepaft, results='markup', fig.cap="After resetting the 'HypothesisTest' process from 'PipelineProtein' pipeline ", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/afterResetingProcess.png", error = FALSE)
+```
+
+To reset the entire pipeline easily, first click the 'Go back to start' button, located on the left of the workflow timeline (see 2.5). By doing so, the workflow returns to the first process ('Description'). Second, click the 'Reset' button. Doing so will reset all processes in the pipeline at once.
+
+
+## Running a single process
+
+MagellanNTK also allows individual processes to be run independently, without launching the entire workflow. This can be useful when only a specific process is needed for an analysis, as it is faster than starting the full pipeline and manually navigating to the desired step.
+
+To launch a process, the command lines are quite similar to those for launching a pipeline; one just has to specify the name of the process to run. For example, the process 'HypothesisTest' can be launched by typing the following command in a R console:
+
+``` {r launch, eval = FALSE}
+library(Prostar2)
+Prostar2('PipelineProtein_HypothesisTest')
+```
+
+Running this command will open the pipeline interface.
+
+Most of the interface remains identical to that of the full pipeline. The main difference is that the application behaves as if the workflow only contained the 'HypothesisTest' step. As a result, only the vertical timeline is displayed, since the horizontal workflow timeline is not needed in this case.
+
+```{r singleprocess, results='markup', fig.cap="'HypothesisTest' process from 'PipelineProtein' pipeline when launched as a single process", echo=FALSE, out.width='100%', fig.align='center', fig.wide = TRUE}
+knitr::include_graphics("./figs/singleprocess.png", error = FALSE)
+```
+
+Dataset loading deserves attention. When a `MultiAssayExperiment` containing several `SummarizedExperiment` is loaded, only the last one is kept (the others are discarded). Furthermore, the remaining SE is automatically renamed as 'Convert'. It will serves as input dataset for the process.
+
 
 
 # Session information {-}

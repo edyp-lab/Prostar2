@@ -98,7 +98,7 @@ PipelineProtein_Normalization_server <- function(
 
   # Default values for reactive values
   rv.custom.default.values <- list(
-    history = MagellanNTK::InitializeHistory(),
+    history = Prostar2::InitializeHistory(),
     selectProt = reactive({
       NULL
     })
@@ -426,7 +426,7 @@ PipelineProtein_Normalization_server <- function(
           norm <- normalizationProt(
             data = rv$dataIn,
             method = rv.widgets$Normalization_method,
-            quantile = rv.widgets$Normalization_quantile,
+            quantile = as.numeric(rv.widgets$Normalization_quantile),
             type = rv.widgets$Normalization_type,
             scaling = rv.widgets$Normalization_varReduction,
             subset.norm = selectProt()$indices,

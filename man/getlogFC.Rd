@@ -4,22 +4,29 @@
 \alias{getlogFC}
 \title{Get logFC}
 \usage{
-getlogFC(data, type = "OnevsOne")
+getlogFC(data, type = c("OnevsOne", "OnevsAll"))
 }
 \arguments{
-\item{data}{A \code{QFeatures}}
+\item{data}{A \code{QFeatures}. \code{colData(data)} must contain a \code{Condition}
+column with at least two different conditions.}
 
-\item{type}{A \code{character(1)}, type of contrast to get the logFC of.
-Either \code{"OnevsOne"} or \code{"OnevsAll"}}
+\item{type}{A \code{character(1)}, the type of contrast: \code{"OnevsOne"} (default)
+or \code{"OnevsAll"}.}
 }
 \value{
-A \code{data.frame} containing the logFC
+A numeric \code{matrix} with one row per protein and one column per
+contrast, named \verb{[cond1]_vs_[cond2]_logFC} (\code{"OnevsOne"}) or
+\verb{[cond]_vs_(all-[cond])_logFC} (\code{"OnevsAll"}).
 }
 \description{
-Get logFC from a dataset
+Computes the logFC of every contrast from the last assay of a
+dataset: the difference between the mean of the two conditions compared
+(\code{"OnevsOne"}), or between the mean of a condition and the mean of all the
+others (\code{"OnevsAll"}).
 }
 \examples{
 data(subR25prot, package = "DaparToolshed")
 getlogFC(subR25prot)
+getlogFC(subR25prot, type = "OnevsAll")
 
 }

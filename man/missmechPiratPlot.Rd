@@ -7,13 +7,17 @@
 missmechPiratPlot(data)
 }
 \arguments{
-\item{data}{A dataset in a Pirat compliant format}
+\item{data}{A \code{list} in a Pirat compliant format, with a \code{peptides_ab}
+matrix (one column per peptide).}
 }
 \value{
-A plot
+Draws the plot and invisibly returns the fitted \code{lm} object.
 }
 \description{
-Make the missingness mechanism plot for Pirat
+Plots the log of the (smoothed) missing value rate against the
+mean observed abundance of the peptides, with the linear regression line and
+its R-squared. Peptides are sorted by mean abundance and the missing rate is
+averaged over a sliding window of kernel_size=10 peptides.
 }
 \examples{
 data(subbouyssie, package = "Pirat")

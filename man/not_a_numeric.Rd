@@ -7,13 +7,14 @@
 not_a_numeric(input)
 }
 \arguments{
-\item{input}{The object to test}
+\item{input}{The object to test (a single value or a vector).}
 }
 \value{
-\code{NULL} if numeric, a \code{character} if not
+\code{NULL} if all the elements can be converted to numbers, and the
+message \code{"Please input a number"} otherwise (also for empty input).
 }
 \description{
-Test whether an object is numeric or not
+Tests whether an input can be interpreted as a number.
 }
 \examples{
 not_a_numeric(1)

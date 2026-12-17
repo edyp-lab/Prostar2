@@ -17,31 +17,32 @@ message_console(
 )
 }
 \arguments{
-\item{msg}{xxx}
+\item{msg}{A \code{character}, the message (several elements are concatenated).}
 
-\item{level}{xxx}
+\item{level}{A \code{character(1)}, the type of log: \code{"INFO"}, \code{"WARNING"},
+\code{"ERROR"} (case-insensitive) or any other text, used as is as label.}
 
-\item{info_text}{xxx}
+\item{info_text}{A \code{character(1)}, the label used for \code{"INFO"} logs.}
 
-\item{warning_text}{xxx}
+\item{warning_text}{A \code{character(1)}, the label used for \code{"WARNING"} logs.}
 
-\item{error_text}{xxx}
+\item{error_text}{A \code{character(1)}, the label used for \code{"ERROR"} logs.}
 
-\item{color_info}{xxx}
+\item{color_info}{A \code{character(1)}, the color of \code{"INFO"} logs.}
 
-\item{color_warning}{xxx}
+\item{color_warning}{A \code{character(1)}, the color of \code{"WARNING"} logs.}
 
-\item{color_error}{xxx}
+\item{color_error}{A \code{character(1)}, the color of \code{"ERROR"} logs.}
 
-\item{color_other}{xxx}
+\item{color_other}{A \code{character(1)}, the color of the other types of logs.}
 }
 \value{
-xxx
+Invisibly, \code{NULL}. Called for its side effect.
 }
 \description{
-Style R logs in a console in shiny
+Prints a timestamped, colored log line in the console.
 }
 \examples{
-NULL
+message_console("Something happened", level = "WARNING")
 
 }

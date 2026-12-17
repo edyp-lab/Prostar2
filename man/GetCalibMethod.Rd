@@ -7,10 +7,11 @@
 GetCalibMethod()
 }
 \value{
-A vector of character
+A named \code{character} vector, the names are the labels to display and
+the values are the method identifiers.
 }
 \description{
-Get calibration methods
+Gets the available calibration methods.
 }
 \examples{
 GetCalibMethod()
