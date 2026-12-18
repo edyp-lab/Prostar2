@@ -4,7 +4,7 @@
 \alias{mod_inputGroup}
 \alias{mod_inputGroup_ui}
 \alias{mod_inputGroup_server}
-\title{Help popover windows}
+\title{Identification columns input group}
 \usage{
 mod_inputGroup_ui(id)
 
@@ -27,26 +27,44 @@ mod_inputGroup_server(
 mod_inputGroup()
 }
 \arguments{
-\item{id}{A \code{character(1)} xxx}
+\item{id}{A \code{character(1)}, the id of the module.}
 
-\item{df}{xxx}
+\item{df}{A \code{reactive} returning a \code{data.frame}: the dataset whose columns
+can be chosen. Default is \code{reactive({NULL})}.}
 
-\item{quantCols}{A vector of}
+\item{quantCols}{A \code{reactive} returning a \code{character()}: the names of the
+quantitative columns (the samples). One selector is built per element.
+Default is \code{reactive({NULL})}.}
 
-\item{remoteReset}{A \code{logical(1)} which acts as a remote command to reset
-the module to its default values. Default is FALSE.}
+\item{remoteReset}{A \code{reactive} which acts as a remote command to reset the
+module to its default values (no column selected): any change of its value
+triggers a reset. Default is \code{reactive({0})}.}
 
-\item{is.enabled}{xxx}
+\item{is.enabled}{A \code{reactive} returning a \code{logical(1)}: whether the
+selectors are enabled. Default is \code{reactive({TRUE})}.}
 }
 \value{
-A shiny app
+\itemize{
+\item \code{mod_inputGroup_ui()}: the UI of the module (a \code{shiny.tag.list}).
+\item \code{mod_inputGroup_server()}: a \code{reactive} returning a \code{character()} with
+the selected column of each sample (in the order of \code{quantCols}), or
+\code{NULL} as long as the selection is not valid.
+\item \code{mod_inputGroup()}: a Shiny app, to test the module.
+}
 }
 \description{
-A shiny Module.
+A Shiny module to choose, for each quantitative column (sample) of a
+dataset, the column of the dataset which holds its identification
+information. One selector is displayed per quantitative column.
+
+When the column of the first sample is chosen, the following samples are
+automatically set to the consecutive columns of the dataset (which can then
+be changed individually). The choice is valid when a column is selected for
+every sample and no column is selected twice.
 }
 \examples{
-if (interactive()){
-shiny::runApp(mod_inputGroup())
+if (interactive()) {
+  shiny::runApp(mod_inputGroup())
 }
 
 }

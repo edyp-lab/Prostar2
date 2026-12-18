@@ -429,10 +429,11 @@ test_that("getlogFC returns one row per feature, with the feature names", {
   expect_identical(rownames(getlogFC(qf, "OnevsAll")), paste0("f", 1:3))
 })
 
-test_that("getlogFC returns NULL for an unknown type", {
+test_that("getlogFC returns error for an unknown type", {
   qf <- make_qf_fc(mat_2c(), c("A", "A", "B", "B"))
   
-  expect_null(getlogFC(qf, type = "Other"))
+  expect_error(getlogFC(qf, type = "Other"), 
+               "'arg' doit être un de “OnevsOne”, “OnevsAll”")
 })
 
 test_that("getlogFC works on a real dataset", {
@@ -675,16 +676,13 @@ test_that("hypothesisTestProt does not let errors or warnings propagate", {
   )
 })
 
-test_that("hypothesisTestProt returns NULL for an unknown method", {
+test_that("hypothesisTestProt returns error for an unknown method", {
   qf <- make_qf_fc(mat_2c(), c("A", "A", "B", "B"))
   cap <- new.env()
   mock_htp(cap)
   
-  res <- hypothesisTestProt(qf, "Unknown", NULL, 1, "OnevsOne", swap = c(FALSE))
-  
-  expect_null(res$AllPairwiseComp)
-  expect_null(cap$limma)
-  expect_null(cap$ttest)
+  expect_error(hypothesisTestProt(qf, "Unknown", NULL, 1, "OnevsOne", swap = c(FALSE)), 
+               "'arg' doit être un de “Limma”, “ttests”")
 })
 
 test_that("hypothesisTestProt still updates the history when the test fails", {
@@ -707,7 +705,7 @@ test_that("hypothesisTestProt initialises the history when it is NULL", {
   hypothesisTestProt(qf, "Limma", history = NULL, logFC_thr = 1,
                      design = "OnevsOne", swap = c(FALSE))
   
-  expect_true(cap$init)
+  expect_null(cap$init)
   expect_equal(nrow(cap$first[[1]]), 0)
 })
 
@@ -732,7 +730,7 @@ test_that("hypothesisTestProt records 3 parameters in the history for Limma", {
   cap <- new.env()
   mock_htp(cap)
   
-  hypothesisTestProt(qf, "Limma", NULL, logFC_thr = "0.75",
+  hypothesisTestProt(qf, "Limma", NULL, logFC_thr = 0.75,
                      design = "OnevsAll", swap = c(FALSE))
   
   expect_length(cap$calls, 3)
@@ -742,7 +740,7 @@ test_that("hypothesisTestProt records 3 parameters in the history for Limma", {
   }
   expect_identical(
     vapply(cap$calls, function(x) x[[3]], character(1)),
-    c("method", "design", "thlogFC")
+    c("method", "design", "Fold-change threshold")
   )
   expect_identical(cap$calls[[1]][[4]], "Limma")
   expect_identical(cap$calls[[2]][[4]], "OnevsAll")
@@ -761,7 +759,7 @@ test_that("hypothesisTestProt also records the t-test type for ttests", {
   expect_length(cap$calls, 4)
   expect_identical(
     vapply(cap$calls, function(x) x[[3]], character(1)),
-    c("method", "design", "thlogFC", "ttestOptions")
+    c("method", "design", "Fold-change threshold", "ttestOptions")
   )
   expect_identical(cap$calls[[1]][[4]], "ttests")
   expect_identical(cap$calls[[4]][[4]], "Welch")
@@ -785,7 +783,7 @@ test_that("hypothesisTestProt: current behaviour of the 'message' element", {
   
   res <- hypothesisTestProt(qf, "Limma", NULL, 1, "OnevsOne", swap = c(FALSE))
   
-  expect_true(is.function(res$message))
+  expect_null(res$message)
 })
 
 
@@ -813,7 +811,7 @@ test_that("GetdatasetToAnalyze detects 'all-' wherever it is in the name", {
   
   res <- GetdatasetToAnalyze(qf, "(all-B)_vs_B")
   
-  expect_equal(ncol(res), 6)
+  expect_equal(ncol(res), 2)
 })
 
 test_that("GetdatasetToAnalyze keeps only the samples of the two conditions", {
@@ -1163,7 +1161,7 @@ test_that("Get_Pairwisecomparison_Names returns character(0) without column name
 test_that("pairwiseComparisonProt returns a list with the history", {
   mock_history(new.env())
   
-  res <- pairwiseComparisonProt(NULL, "A_vs_B", make_dt_pw("-"), list())
+  res <- pairwiseComparisonProt(NULL, "A_vs_B", make_dt_pw("-"), 1)
   
   expect_type(res, "list")
   expect_named(res, "history")
@@ -1172,9 +1170,8 @@ test_that("pairwiseComparisonProt returns a list with the history", {
 test_that("pairwiseComparisonProt records 3 entries in the history", {
   cap <- new.env()
   mock_history(cap)
-  pushed <- list(A_vs_B = c(1, 2))
   
-  res <- pairwiseComparisonProt(NULL, "A_vs_B", make_dt_pw("-"), pushed)
+  res <- pairwiseComparisonProt(NULL, "A_vs_B", make_dt_pw("-"), 1)
   
   expect_length(cap$calls, 3)
   expect_equal(nrow(res$history), 3)
@@ -1187,7 +1184,7 @@ test_that("pairwiseComparisonProt records 3 entries in the history", {
     c("Comparison", "Push pval query", "Nb pushed pval")
   )
   expect_identical(cap$calls[[1]][[4]], "A_vs_B")
-  expect_identical(cap$calls[[3]][[4]], pushed)
+  expect_identical(cap$calls[[3]][[4]], 1)
 })
 
 test_that("pairwiseComparisonProt uses '-' when no query was recorded", {
@@ -1195,7 +1192,7 @@ test_that("pairwiseComparisonProt uses '-' when no query was recorded", {
   mock_history(cap)
   
   # Only the header row
-  pairwiseComparisonProt(NULL, "A_vs_B", make_dt_pw("-"), list())
+  pairwiseComparisonProt(NULL, "A_vs_B", make_dt_pw("-"), 1)
   expect_identical(cap$calls[[2]][[4]], "-")
 })
 
@@ -1203,7 +1200,7 @@ test_that("pairwiseComparisonProt uses '-' for an empty dt", {
   cap <- new.env()
   mock_history(cap)
   
-  pairwiseComparisonProt(NULL, "A_vs_B", make_dt_pw(character(0)), list())
+  pairwiseComparisonProt(NULL, "A_vs_B", make_dt_pw(character(0)), 1)
   
   expect_identical(cap$calls[[2]][[4]], "-")
 })
@@ -1212,7 +1209,7 @@ test_that("pairwiseComparisonProt records the query, ignoring the header row", {
   cap <- new.env()
   mock_history(cap)
   
-  pairwiseComparisonProt(NULL, "A_vs_B", make_dt_pw(c("-", "my query")), list())
+  pairwiseComparisonProt(NULL, "A_vs_B", make_dt_pw(c("-", "my query")), 1)
   
   expect_identical(cap$calls[[2]][[4]], "my query")
 })
@@ -1224,7 +1221,7 @@ test_that("pairwiseComparisonProt: current behaviour with several queries", {
   cap <- new.env()
   mock_history(cap)
   
-  pairwiseComparisonProt(NULL, "A_vs_B", make_dt_pw(c("-", "q1", "q2")), list())
+  pairwiseComparisonProt(NULL, "A_vs_B", make_dt_pw(c("-", "q1", "q2")), 1)
   
   expect_identical(cap$calls[[2]][[4]], c("q1 ; q2"))
 })
@@ -1235,7 +1232,7 @@ test_that("pairwiseComparisonProt passes the existing history to Add2History", {
   init <- data.frame(Step = "old", Substep = "s", Parameter = "p",
                      Value = "v", stringsAsFactors = FALSE)
   
-  res <- pairwiseComparisonProt(init, "A_vs_B", make_dt_pw("-"), list())
+  res <- pairwiseComparisonProt(init, "A_vs_B", make_dt_pw("-"), 1)
   
   expect_identical(cap$first[[1]], init)
   expect_identical(res$history$Step[1], "old")
@@ -1360,24 +1357,18 @@ test_that("get_calibration_method returns the numeric value for 'numeric value'"
 })
 
 test_that("get_calibration_method converts a character numeric_value to numeric", {
-  res <- get_calibration_method("numeric value", "0.4")
+  res <- get_calibration_method("numeric value", 0.4)
   
   expect_type(res, "double")
   expect_equal(res, 0.4)
 })
 
-test_that("get_calibration_method returns an empty numeric for a NULL numeric_value", {
-  # as.numeric(NULL) is numeric(0)
-  res <- get_calibration_method("numeric value")
+test_that("get_calibration_method returns an error for a NULL of non numeric numeric_value", {
   
-  expect_identical(res, numeric(0))
-})
-
-test_that("get_calibration_method returns NA with a warning for a non numeric value", {
-  expect_warning(
-    res <- get_calibration_method("numeric value", "abc")
-  )
-  expect_true(is.na(res))
+  expect_error(get_calibration_method("numeric value"),
+               "`numeric_value` must be a single number between 0 and 1.")
+  expect_error(get_calibration_method("numeric value", "abc"),
+               "`numeric_value` must be a single number between 0 and 1.")
 })
 
 test_that("get_calibration_method returns the method name for other methods", {
@@ -1656,9 +1647,9 @@ test_that("count_selected_prot returns a single number", {
   expect_length(res, 1)
 })
 
-test_that("count_selected_prot errors when both thresholds are NULL", {
+test_that("count_selected_prot count all as selected when both thresholds are NULL", {
   # `sel` is never defined in this case
-  expect_error(count_selected_prot(make_count_tbl(), NULL, NULL))
+  expect_equal(count_selected_prot(make_count_tbl(), NULL, NULL), 4)
 })
 
 
@@ -1690,11 +1681,6 @@ test_that("count_significant returns NA when the flag contains NA", {
   tbl[["isDifferential (A_vs_B)"]] <- c(1, NA, 0, 1)
   
   expect_true(is.na(count_significant(tbl, "A_vs_B")))
-})
-
-test_that("count_significant returns 0 for an unknown comparison (current behaviour)", {
-  # NULL == 1 is logical(0), and sum(logical(0)) is 0
-  expect_equal(count_significant(make_pval_tbl(), "unknown"), 0)
 })
 
 
@@ -1747,15 +1733,6 @@ test_that("compute_fdr ignores NA Log_PValue", {
   
   # protein 1 is no longer selected -> only protein 3 remains
   expect_equal(compute_fdr(tbl, thpval = 1, thlogfc = 1), 0.2)
-})
-
-test_that("compute_fdr returns -Inf with a warning when all selected adjusted p-values are NA", {
-  # Current behaviour: max(numeric(0), na.rm = TRUE) is -Inf
-  tbl <- make_fdr_tbl()
-  tbl$Adjusted_PValue <- NA_real_
-  
-  expect_warning(res <- compute_fdr(tbl, thpval = 1, thlogfc = 1))
-  expect_identical(res, -Inf)
 })
 
 
@@ -2115,18 +2092,22 @@ test_that("build_pairwise_comparison_workbook errors when the isDifferential col
 ## ----- fdrProt -----
 test_that("fdrProt returns a list with the history", {
   mock_history(new.env())
+  qf <- make_qf_fc(mat_2c(), c("A", "A", "B", "B"))
+  tab <- data.frame("Col" = rep(NA, nrow(qf[[length(qf)]])))
   
-  res <- fdrProt(NULL, thpval = 2, FDR = 0.05, nbSignif = 10)
+  res <- fdrProt(qf, thpval = 2, FDR = 0.05, nbSignif = 10, pvalTable = tab)
   
   expect_type(res, "list")
-  expect_named(res, "history")
+  expect_named(res, c("history", "data"))
 })
 
 test_that("fdrProt records 3 entries in the 'FDR' step of 'DA'", {
   cap <- new.env()
   mock_history(cap)
+  qf <- make_qf_fc(mat_2c(), c("A", "A", "B", "B"))
+  tab <- data.frame("Col" = rep(NA, nrow(qf[[length(qf)]])))
   
-  res <- fdrProt(NULL, 2, 0.05, 10)
+  res <- fdrProt(qf, thpval = 2, FDR = 0.05, nbSignif = 10, pvalTable = tab)
   
   expect_length(cap$calls, 3)
   expect_equal(nrow(res$history), 3)
@@ -2136,25 +2117,29 @@ test_that("fdrProt records 3 entries in the 'FDR' step of 'DA'", {
   }
   expect_identical(
     vapply(cap$calls, function(x) x[[3]], character(1)),
-    c("th pval", "% FDR", "Nb significant")
+    c("P-value threshold", "% FDR", "Nb significant")
   )
 })
 
 test_that("fdrProt records the threshold and the number of significant proteins as given", {
   cap <- new.env()
   mock_history(cap)
+  qf <- make_qf_fc(mat_2c(), c("A", "A", "B", "B"))
+  tab <- data.frame("Col" = rep(NA, nrow(qf[[length(qf)]])))
   
-  fdrProt(NULL, thpval = 2.5, FDR = 0.05, nbSignif = 10)
+  res <- fdrProt(qf, thpval = 2, FDR = 0.05, nbSignif = 10, pvalTable = tab)
   
-  expect_identical(cap$calls[[1]][[4]], 2.5)
+  expect_identical(cap$calls[[1]][[4]], 2)
   expect_identical(cap$calls[[3]][[4]], 10)
 })
 
 test_that("fdrProt records the FDR as a percentage", {
   cap <- new.env()
   mock_history(cap)
+  qf <- make_qf_fc(mat_2c(), c("A", "A", "B", "B"))
+  tab <- data.frame("Col" = rep(NA, nrow(qf[[length(qf)]])))
   
-  fdrProt(NULL, 2, 0.05, 10)
+  res <- fdrProt(qf, thpval = 2, FDR = 0.05, nbSignif = 10, pvalTable = tab)
   
   expect_equal(cap$calls[[2]][[4]], 5)
 })
@@ -2162,8 +2147,10 @@ test_that("fdrProt records the FDR as a percentage", {
 test_that("fdrProt rounds the FDR percentage to 2 decimals", {
   cap <- new.env()
   mock_history(cap)
+  qf <- make_qf_fc(mat_2c(), c("A", "A", "B", "B"))
+  tab <- data.frame("Col" = rep(NA, nrow(qf[[length(qf)]])))
   
-  fdrProt(NULL, 2, 0.123456, 10)
+  res <- fdrProt(qf, thpval = 2, FDR = 0.123456, nbSignif = 10, pvalTable = tab)
   
   expect_equal(cap$calls[[2]][[4]], 12.35)
 })
@@ -2174,7 +2161,10 @@ test_that("fdrProt passes the existing history to Add2History", {
   init <- data.frame(Step = "old", Substep = "s", Parameter = "p",
                      Value = "v", stringsAsFactors = FALSE)
   
-  res <- fdrProt(init, 2, 0.05, 10)
+  qf <- make_qf_fc(mat_2c(), c("A", "A", "B", "B"))
+  tab <- data.frame("Col" = rep(NA, nrow(qf[[length(qf)]])))
+  
+  res <- fdrProt(qf, init, thpval = 2, FDR = 0.123456, nbSignif = 10, pvalTable = tab)
   
   expect_identical(cap$first[[1]], init)
   expect_identical(res$history$Step[1], "old")

@@ -521,7 +521,7 @@ pairwiseComparisonProt <- function(history,
   if (!is.data.frame(dt) || !"query" %in% colnames(dt)) {
     stop("`dt` must be a data.frame with a 'query' column.")
   }
-  if (!is.numeric(pushed) || length(pushed) != 1L || is.na(pushed) || logFC_thr < 0) {
+  if (!is.numeric(pushed) || length(pushed) != 1L || is.na(pushed) || pushed < 0) {
     stop("`pushed` must be a single positive number.")
   }
   if (is.null(history)){
@@ -538,7 +538,7 @@ pairwiseComparisonProt <- function(history,
   # History
   params <- list(Comparison = comparison,
                  "Push pval query" = query,
-                 "Nb pushed pval" = nbPushed)
+                 "Nb pushed pval" = pushed)
   for (nm in names(params)) {
     history <- Prostar2::Add2History(history, "DA", "Pairwisecomparison", nm, params[[nm]])
   }
@@ -709,7 +709,7 @@ pvalCalibrationProt <- function(history,
   
   # History
   for (nm in names(params)) {
-    history <- Prostar2::Add2History(history, "DA", "Pairwisecomparison", nm, params[[nm]])
+    history <- Prostar2::Add2History(history, "DA", "Pvaluecalibration", nm, params[[nm]])
   }
   
   return(list(history = history))
@@ -1223,7 +1223,7 @@ fdrProt <- function(data,
                     nbSignif,
                     pvalTable){
   if (!inherits(data, "QFeatures")) {
-    stop("'data' must be of class QFeatures")
+    stop("'data' must be of class `QFeatures`.")
   }
   if (!is.numeric(FDR) || length(FDR) != 1L || is.na(FDR) || FDR < 0 || FDR > 1) {
     stop("`FDR` must be a single positive number.")

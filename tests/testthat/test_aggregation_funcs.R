@@ -531,3 +531,4 @@ test_that("aggregStatTables stops if data is not a QFeatures", {
   
   expect_error(aggregStatTables("test"))
 })
+

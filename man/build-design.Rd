@@ -5,7 +5,7 @@
 \alias{mod_buildDesign_ui}
 \alias{mod_buildDesign_server}
 \alias{mod_buildDesign}
-\title{xxxx}
+\title{Build the experimental design}
 \usage{
 mod_buildDesign_ui(id)
 
@@ -25,24 +25,47 @@ mod_buildDesign_server(
 mod_buildDesign(quantCols)
 }
 \arguments{
-\item{id}{xxx}
+\item{id}{A \code{character(1)}, the id of the module.}
 
-\item{quantCols}{xxx}
+\item{quantCols}{A \code{reactive} returning a \code{character()}, the names of the
+quantitative columns (the samples) of the dataset. The table is built from
+the value it has when the module is created. Default is
+\code{reactive({NULL})}.}
 
-\item{remoteReset}{A \code{logical(1)} which acts as a remote command to reset
-the module to its default values. Default is FALSE.}
+\item{remoteReset}{A \code{reactive} which acts as a remote command to reset the
+module to its default values: any change of its value triggers a reset.
+Default is \code{reactive({0})}.}
 
-\item{is.enabled}{xxx}
+\item{is.enabled}{A \code{reactive} returning a \code{logical(1)}: whether the
+buttons of the module are enabled. Default is \code{reactive({TRUE})}.}
 }
 \value{
-NA
+\itemize{
+\item \code{mod_buildDesign_ui()}: the UI of the module (a \code{shiny.tag.list}).
+\item \code{mod_buildDesign_server()}: a \code{reactive} returning a \code{reactiveValues} with
+three elements, updated when the design is valid: \code{trigger} (a timestamp),
+\code{design} (a \code{data.frame} with the columns \code{quantCols}, \code{Condition},
+\code{Bio.Rep} and, depending on the type of design, \code{Tech.Rep} and
+\code{Analyt.Rep}) and \code{order} (the order of the samples: the identity if they
+were not ordered by condition).
+\item \code{mod_buildDesign()}: a Shiny app, to test the module.
+}
 }
 \description{
-xxxx
+A Shiny module to build the experimental design of a dataset. The user:
+\enumerate{
+\item fills the \code{Condition} column of an editable table (one row per
+quantitative column), optionally orders the samples by condition, and
+checks the conditions;
+\item chooses the type of design (flat, 2 levels or 3 levels), completes the
+replicate columns accordingly, and checks the design.
+}
+
+Once the design is valid, the module returns it.
 }
 \examples{
-if (interactive()){
-shiny::runApp(mod_buildDesign(letters[seq(6)]))
+if (interactive()) {
+  shiny::runApp(mod_buildDesign(letters[seq(6)]))
 }
 
 }

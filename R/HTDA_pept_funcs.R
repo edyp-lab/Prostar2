@@ -114,7 +114,7 @@ scenarioPept <- function(data,
                          method,
                          history) {
   if (!inherits(data, "QFeatures")) {
-    stop("'data' must be of class QFeatures")
+    stop("'data' must be of class `QFeatures`.")
   }
 
   scenario <- match.arg(scenario, c("Contrast", "Cluster", "Aggregation"))
@@ -256,7 +256,7 @@ makeTest <- function(data,
                      ttest_type = c("Student", "Welch"),
                      testANOVA = c("TukeyNoMTC", "Omnibus")){
   if (!inherits(data, "QFeatures")) {
-    stop("'data' must be of class QFeatures")
+    stop("'data' must be of class `QFeatures`.")
   }
   method <- match.arg(method)
   design <- match.arg(design)
@@ -337,7 +337,7 @@ hypothesisTestPeptContrast <- function(data,
                                        uniquechoice = NULL,
                                        swap) {
   if (!inherits(data, "QFeatures")) {
-    stop("'data' must be of class QFeatures")
+    stop("'data' must be of class `QFeatures`.")
   }
   method <- match.arg(method)
   ttest_type <- match.arg(ttest_type)
@@ -533,7 +533,7 @@ hypothesisTestPeptCluster <- function(data,
                                       method = c("Limma", "ttests", "ANOVA"),
                                       ttest_type = c("Student", "Welch")) {
   if (!inherits(data, "QFeatures")) {
-    stop("'data' must be of class QFeatures")
+    stop("'data' must be of class `QFeatures`.")
   }
   method <- match.arg(method)
   ttest_type <- match.arg(ttest_type)
@@ -596,7 +596,7 @@ hypothesisTestPeptAggregation <- function(data,
                                           ttest_type = c("Student", "Welch"),
                                           design = c("OnevsOne", "OnevsAll")) {
   if (!inherits(data, "QFeatures")) {
-    stop("'data' must be of class QFeatures")
+    stop("'data' must be of class `QFeatures`.")
   }
   method <- match.arg(method)
   ttest_type <- match.arg(ttest_type)
@@ -654,7 +654,7 @@ protProfile <- function(data,
                         profile = c("Mean", "Median"), 
                         conds){
   if (!inherits(data, "QFeatures")) {
-    stop("'data' must be of class QFeatures")
+    stop("'data' must be of class `QFeatures`.")
   }
   profile <- match.arg(profile)
   
@@ -823,7 +823,7 @@ fineTuningPeptCluster <- function(data,
                                   nbclust,
                                   profile = c("Mean", "Median")) {
   if (!inherits(data, "QFeatures")) {
-    stop("'data' must be of class QFeatures")
+    stop("'data' must be of class `QFeatures`.")
   }
   method <- match.arg(method)
   profile <- match.arg(profile)
@@ -1590,7 +1590,7 @@ FDRPeptCluster <- function(data,
                            cluster,
                            thpval) {
   if (!inherits(data, "QFeatures")) {
-    stop("'data' must be of class QFeatures")
+    stop("'data' must be of class `QFeatures`.")
   }
 
   if (is.null(history)){
@@ -1632,7 +1632,7 @@ FDRPeptAggregation <- function(data,
                                resComp,
                                thpval) {
   if (!inherits(data, "QFeatures")) {
-    stop("'data' must be of class QFeatures")
+    stop("'data' must be of class `QFeatures`.")
   }
   
   if (is.null(history)){

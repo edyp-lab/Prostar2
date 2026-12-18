@@ -1,23 +1,45 @@
-#' @title xxxx
+#' @title Build the experimental design
 #'
 #' @description
-#' xxxx
+#' A Shiny module to build the experimental design of a dataset. The user:
+#' 1. fills the `Condition` column of an editable table (one row per
+#'    quantitative column), optionally orders the samples by condition, and
+#'    checks the conditions;
+#' 2. chooses the type of design (flat, 2 levels or 3 levels), completes the
+#'    replicate columns accordingly, and checks the design.
+#'
+#' Once the design is valid, the module returns it.
 #'
 #' @name build-design
 #'
-#' @param id xxx
-#' @param quantCols xxx
-#' @param remoteReset A `logical(1)` which acts as a remote command to reset
-#' the module to its default values. Default is FALSE.
-#' @param is.enabled xxx
+#' @param id A `character(1)`, the id of the module.
+#' @param quantCols A `reactive` returning a `character()`, the names of the 
+#' quantitative columns (the samples) of the dataset. The table is built from 
+#' the value it has when the module is created. Default is 
+#' `reactive({NULL})`.
+#' @param remoteReset A `reactive` which acts as a remote command to reset the 
+#' module to its default values: any change of its value triggers a reset. 
+#' Default is `reactive({0})`.
+#' @param is.enabled A `reactive` returning a `logical(1)`: whether the 
+#' buttons of the module are enabled. Default is `reactive({TRUE})`.
 #'
-#' @return NA
+#' @return
+#' - `mod_buildDesign_ui()`: the UI of the module (a `shiny.tag.list`).
+#' - `mod_buildDesign_server()`: a `reactive` returning a `reactiveValues` with 
+#'   three elements, updated when the design is valid: `trigger` (a timestamp), 
+#'   `design` (a `data.frame` with the columns `quantCols`, `Condition`, 
+#'   `Bio.Rep` and, depending on the type of design, `Tech.Rep` and 
+#'   `Analyt.Rep`) and `order` (the order of the samples: the identity if they 
+#'   were not ordered by condition).
+#' - `mod_buildDesign()`: a Shiny app, to test the module.
 #'
 #' @examples
-#' if (interactive()){
-#' shiny::runApp(mod_buildDesign(letters[seq(6)]))
+#' if (interactive()) {
+#'   shiny::runApp(mod_buildDesign(letters[seq(6)]))
 #' }
-#' 
+#'
+#' @importFrom shiny NS tagList tags HTML div h4 p img uiOutput renderUI actionButton radioButtons observeEvent reactive reactiveValues req isolate moduleServer is.reactive fluidPage shinyApp
+#' @importFrom shinyjs useShinyjs
 #' @importFrom QFeatures addAssay removeAssay
 #' @import DaparToolshed
 #' @importFrom MagellanNTK Get_Code_Declare_widgets Get_Code_for_ObserveEvent_widgets Get_Code_for_rv_reactiveValues Get_Code_Declare_rv_custom Get_Code_for_dataOut format_DT_server Timestamp toggleWidget
@@ -26,8 +48,6 @@ NULL
 
 
 #' @rdname build-design
-#' @importFrom shiny NS tagList actionLink fluidRow column uiOutput hr 
-#' @importFrom shinyjs useShinyjs hidden toggle disable enable show
 #' @export
 #'
 mod_buildDesign_ui <- function(id) {
@@ -41,15 +61,8 @@ mod_buildDesign_ui <- function(id) {
     .Design_mod_content .radio-inline {
       margin-left: 30px;
     }")),
-    # tags$p(
-    #   "If you do not know how to fill the experimental design, you can
-    #         click on the '?' next to each design in the list that appear
-    #         once the conditions are checked or got to the ",
-    #   actionLink(ns("linkToFaq1"), "FAQ", style = "background-color: white"),
-    #   " page."
-    # ),
     div(style = "display: flex; gap: 20px;",
-      div(#width = "100%",
+      div(
           div(style = "display: flex; justify-content: space-between;", 
               h4("Design"), 
               uiOutput(ns("reset_btn")), style = "margin-bottom: 5px;"),
@@ -70,17 +83,13 @@ mod_buildDesign_ui <- function(id) {
         )
       )
     )
-    # tags$div(
-    #     style = "display:inline-block; vertical-align: top;",
-    #     shinyjs::hidden(div(id = "showExamples", uiOutput(ns("designExamples"))))
-    #   )
   )
 }
 
 
 #' @rdname build-design
 #' @export
-#' @importFrom stats setNames
+#' 
 mod_buildDesign_server <- function(
     id,
     quantCols = reactive({NULL}),
@@ -120,14 +129,12 @@ mod_buildDesign_server <- function(
     )
     eval(str2expression(core))
 
-    
     # Init ----
     dataOut <- reactiveValues(
       trigger = NULL,
       design = NULL,
       order = NULL
     )
-    
     
     # Reset ----
     output$reset_btn <- renderUI({
@@ -155,7 +162,6 @@ mod_buildDesign_server <- function(
         dataOut$design <- NULL
         dataOut$order <- NULL
       })
-    
     
     # Text ----
     observeEvent(req(input$linkToFaq1), {
@@ -290,9 +296,7 @@ mod_buildDesign_server <- function(
       widget <- radioButtons(ns("convert_reorder"),
                              "Order by conditions ?",
                              choices = setNames(nm = c("No", "Yes")),
-                             #selected = rv.widgets$keep_vs_remove,
-                             inline = TRUE
-                             )
+                             inline = TRUE)
 
       MagellanNTK::toggleWidget(widget, !isTRUE(rv.custom$conditionsChecked$valid))
     })
@@ -315,7 +319,6 @@ mod_buildDesign_server <- function(
                 img <- img(src = "images/Problem.png", height = 25)
                 txt <- p(style = "color: red;", 
                          rv.custom$conditionsChecked$warn)
-                
               }
       } 
       
@@ -325,14 +328,11 @@ mod_buildDesign_server <- function(
             img),
         txt
       )
-    })    
+    })  
+    
     # nocov start
     observeEvent(input$btn_checkConds, {
       req(rv.widgets$convert_reorder)
-
-      # if (length(grep("Bio.Rep", colnames(rv.custom$hot))) > 0) {
-      #   return(NULL)
-      # }
       req(!("Bio.Rep" %in% colnames(rv.custom$hot)))
 
       if (rv.widgets$convert_reorder == "Yes") {
@@ -363,14 +363,7 @@ mod_buildDesign_server <- function(
           div(id = ns('div_choosetype'),
             style = "display:inline-block; vertical-align: middle;",
             tags$b("2 - Choose the type of experimental design and complete it accordingly")
-          )# ,
-          # div(id = ns('div_btn_helpDesign'),
-          #   style = "display:inline-block; vertical-align: middle;",
-          #   tags$button(
-          #     id = "btn_helpDesign", tags$sup("[?]"),
-          #     class = "Prostar_tooltip"
-          #   )
-          # )
+          )
         ),
         MagellanNTK::toggleWidget(widget, !isTRUE(rv.custom$designChecked$valid))
       )
@@ -501,7 +494,6 @@ mod_buildDesign_server <- function(
       dataOut$trigger <- MagellanNTK::Timestamp()
       
         dataOut$design <- rv.custom$hot
-        #dataOut$design <- NULL
       if (rv.widgets$convert_reorder == "Yes") {
         dataOut$order <- rv.custom$newOrder
       } else {
@@ -515,13 +507,11 @@ mod_buildDesign_server <- function(
 } 
 
 
-
-
 #' @rdname build-design
 #' @export
+#' 
 mod_buildDesign <- function(quantCols) {
   ui <- fluidPage(
-    #actionButton('reset', 'Reset'),
     mod_buildDesign_ui("buildDesign")
   )
 

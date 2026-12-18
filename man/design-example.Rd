@@ -5,7 +5,7 @@
 \alias{mod_designExample_ui}
 \alias{mod_designExample_server}
 \alias{mod_designExample}
-\title{xxxx}
+\title{Experimental design examples}
 \usage{
 mod_designExample_ui(id)
 
@@ -23,24 +23,37 @@ mod_designExample_server(
 mod_designExample(n = 1)
 }
 \arguments{
-\item{id}{xxx}
+\item{id}{A \code{character(1)}, the id of the module.}
 
-\item{n}{xxx}
+\item{n}{A \code{numeric(1)}, the number of levels of the design to show: \code{2}
+or \code{3}.}
 
-\item{remoteReset}{A \code{logical(1)} which acts as a remote command to reset
-the module to its default values. Default is FALSE.}
+\item{remoteReset}{A \code{reactive}. Currently unused (the module has nothing
+to reset), kept for consistency with the other modules.}
 
-\item{is.enabled}{xxx}
+\item{is.enabled}{A \code{reactive}. Currently unused, kept for consistency with
+the other modules.}
 }
 \value{
-NA
+\itemize{
+\item \code{mod_designExample_ui()}: the UI of the module (a table output).
+\item \code{mod_designExample_server()}: invisibly, \code{NULL}. Called for its side
+effects.
+\item \code{mod_designExample()}: a Shiny app, to test the module.
+}
 }
 \description{
-xxxx
+A Shiny module which displays a read-only example of a completed
+experimental design, to help the user fill their own (see
+\code{\link[=mod_buildDesign_ui]{mod_buildDesign_ui()}}). Two examples are available: a 2-levels design
+(\code{Bio.Rep} and \code{Tech.Rep} columns) and a 3-levels design (\code{Bio.Rep},
+\code{Tech.Rep} and \code{Analyt.Rep} columns). In the table, each condition has its
+own color and grey cells highlight the structure of the replicates.
 }
 \examples{
-if (interactive()){
-shiny::runApp(mod_designExample(2))
+if (interactive()) {
+  shiny::runApp(mod_designExample(2))
+  shiny::runApp(mod_designExample(3))
 }
 
 }

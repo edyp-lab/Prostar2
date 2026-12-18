@@ -5,8 +5,7 @@
 \alias{mod_ds_metacell_Histos_ui}
 \alias{mod_ds_metacell_Histos_server}
 \alias{mod_ds_metacell_Histos}
-\title{Displays a correlation matrix of the quantitative data of a
-numeric matrix.}
+\title{Metacell histograms}
 \usage{
 mod_ds_metacell_Histos_ui(id)
 
@@ -36,40 +35,60 @@ mod_ds_metacell_Histos_server(
 mod_ds_metacell_Histos(obj, group, pal, pattern = NULL, showSelect)
 }
 \arguments{
-\item{id}{xxx}
+\item{id}{A \code{character(1)}, the id of the module.}
 
-\item{dataIn}{xxx}
+\item{dataIn}{A \code{reactive} returning a \code{SummarizedExperiment}. Default is
+\code{reactive({NULL})}.}
 
-\item{group}{xxx}
+\item{group}{For the module, a \code{reactive} returning a \code{character()}: the
+condition of each sample, in the order of the columns of the dataset. For
+\code{mod_ds_metacell_Histos()}, a \code{character()}.}
 
-\item{pal}{xxx}
+\item{pal}{The colors of the conditions: a \code{character()} (or a \code{reactive}
+returning one), or \code{NULL} (default) to use the default palette.}
 
-\item{pattern}{xxx}
+\item{pattern}{For the module, a \code{reactive} returning a \code{character()}: the
+metacell tag(s) to display. If not \code{NULL}, the tag selection is hidden.
+For \code{mod_ds_metacell_Histos()}, a \code{character()}. Default is no tag
+imposed (\code{NULL}).}
 
-\item{showSelect}{xxx}
+\item{showSelect}{A \code{reactive}. Currently unused, kept for compatibility.}
 
-\item{remoteReset}{A \code{logical(1)} which acts as a remote command to reset
-the module to its default values. Default is FALSE.}
+\item{remoteReset}{A \code{reactive}. Currently unused (the module has nothing
+to reset), kept for consistency with the other modules.}
 
-\item{is.enabled}{xxx}
+\item{is.enabled}{A \code{reactive}. Currently unused, kept for consistency with
+the other modules.}
 
-\item{obj}{An instance of the class \code{SummarizedExperiment}}
+\item{obj}{A \code{SummarizedExperiment}, the dataset used by the test app.}
 }
 \value{
-NA
+\itemize{
+\item \code{mod_ds_metacell_Histos_ui()}: the UI of the module (a \code{shiny.tag.list}).
+\item \code{mod_ds_metacell_Histos_server()}: invisibly, \code{NULL}. Called for its side
+effects.
+\item \code{mod_ds_metacell_Histos()}: a Shiny app, to test the module.
+}
 }
 \description{
-xxxx
+A Shiny module which displays three histograms of the metacell tags of a
+dataset: the number of entries with the selected tag(s) per sample, per
+line, and per line and condition.
+
+The tags are chosen by the user in a tree, unless they are imposed with
+\code{pattern}.
 }
 \examples{
-if (interactive()){
-data(Exp1_R25_prot, package = "DaparToolshedData")
-grp <- DaparToolshed::design_qf(Exp1_R25_prot)$Condition
-shiny::runApp(mod_ds_metacell_Histos(Exp1_R25_prot[[1]], group = grp))
+if (interactive()) {
+  data(subR25prot, package = "DaparToolshed")
+  grp <- DaparToolshed::design_qf(subR25prot)$Condition
+  shiny::runApp(mod_ds_metacell_Histos(subR25prot[[1]], group = grp))
 
-# Test with pattern already defined
-pat <- c("Missing MEC", "Missing POV")
-shiny::runApp(mod_ds_metacell_Histos(Exp1_R25_prot[[1]], pattern = pat, group = grp))
+  # Test with pattern already defined
+  pat <- c("Missing MEC", "Missing POV")
+  shiny::runApp(mod_ds_metacell_Histos(subR25prot[[1]],
+                                       group = grp,
+                                       pattern = pat))
 }
 
 }

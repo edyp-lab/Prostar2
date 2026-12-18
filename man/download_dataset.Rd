@@ -4,7 +4,7 @@
 \alias{download_dataset}
 \alias{download_dataset_ui}
 \alias{download_dataset_server}
-\title{dl}
+\title{Download a dataset}
 \usage{
 download_dataset_ui(id)
 
@@ -15,7 +15,6 @@ download_dataset_server(
  }),
   extension = c("xlsx", "qf"),
   filename = "myDataset",
-  excel.style = NULL,
   remoteReset = reactive({
      0
  }),
@@ -27,33 +26,51 @@ download_dataset_server(
 download_dataset(dataIn = NULL, filename = "myDataset")
 }
 \arguments{
-\item{id}{internal}
+\item{id}{A \code{character(1)}, the id of the module.}
 
-\item{dataIn}{internal}
+\item{dataIn}{A \code{reactive} returning a \code{QFeatures} (or \code{NULL}, in which case
+"No dataset available" is displayed). Default is \code{reactive({NULL})}. For
+\code{download_dataset()}, a \code{QFeatures} or \code{NULL}.}
 
-\item{extension}{Available values are \code{csv} (default), \code{qf} and \code{Excel}.}
+\item{extension}{A \code{character()}, the formats offered: \code{"xlsx"} and/or
+\code{"qf"} (default: both). Other values are ignored with a warning.}
 
-\item{filename}{internal}
+\item{filename}{A \code{character(1)}, the base name of the files when the
+dataset has no analysis name. Default is \code{"myDataset"}.}
 
-\item{excel.style}{xxx}
+\item{remoteReset}{A \code{reactive}. Currently unused (the module has nothing
+to reset), kept for consistency with the other modules.}
 
-\item{remoteReset}{A \code{logical(1)} which acts as a remote command to reset
-the module to its default values. Default is FALSE.}
-
-\item{is.enabled}{xxx}
+\item{is.enabled}{A \code{reactive}. Currently unused, kept for consistency with
+the other modules.}
 }
 \value{
-NA
+\itemize{
+\item \code{download_dataset_ui()}: the UI of the module (a \code{shiny.tag.list}).
+\item \code{download_dataset_server()}: invisibly, \code{NULL}. Called for its side
+effects.
+\item \code{download_dataset()}: a Shiny app, to test the module.
+}
 }
 \description{
-A shiny Module.
+A Shiny module to download a \code{QFeatures} dataset:
+\itemize{
+\item as an Excel file (\code{"xlsx"}), after choosing the assays to export;
+\item as an R object saved with \code{saveRDS()} (\code{"qf"});
+\item if the last assay contains the results of a differential analysis, the
+table of the selected comparison as an Excel file.
+}
+
+The files are named after the analysis name stored in the metadata of the
+dataset (\code{metadata(dataIn)$analysis$analysis}), or after \code{filename} if there
+is none.
 }
 \examples{
-if (interactive()){
-data(Exp1_R25_prot, package = "DaparToolshedData")
-shiny::runApp(download_dataset(Exp1_R25_prot))
+if (interactive()) {
+  data(subR25prot, package = "DaparToolshed")
+  shiny::runApp(download_dataset(subR25prot))
 
-shiny::runApp(download_dataset())
+  shiny::runApp(download_dataset())
 }
 
 }

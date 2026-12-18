@@ -1,23 +1,43 @@
-#' @title  Help popover windows
+#' @title Identification columns input group
 #'
-#' @description  A shiny Module.
+#' @description
+#' A Shiny module to choose, for each quantitative column (sample) of a 
+#' dataset, the column of the dataset which holds its identification 
+#' information. One selector is displayed per quantitative column. 
 #'
-#' @param id A `character(1)` xxx
-#' @param df xxx
-#' @param quantCols A vector of
-#' @param remoteReset A `logical(1)` which acts as a remote command to reset
-#' the module to its default values. Default is FALSE.
-#' @param is.enabled xxx
+#' When the column of the first sample is chosen, the following samples are 
+#' automatically set to the consecutive columns of the dataset (which can then 
+#' be changed individually). The choice is valid when a column is selected for 
+#' every sample and no column is selected twice.
 #'
 #' @name mod_inputGroup
 #'
-#' @return A shiny app
+#' @param id A `character(1)`, the id of the module.
+#' @param df A `reactive` returning a `data.frame`: the dataset whose columns 
+#' can be chosen. Default is `reactive({NULL})`.
+#' @param quantCols A `reactive` returning a `character()`: the names of the 
+#' quantitative columns (the samples). One selector is built per element. 
+#' Default is `reactive({NULL})`.
+#' @param remoteReset A `reactive` which acts as a remote command to reset the 
+#' module to its default values (no column selected): any change of its value 
+#' triggers a reset. Default is `reactive({0})`.
+#' @param is.enabled A `reactive` returning a `logical(1)`: whether the 
+#' selectors are enabled. Default is `reactive({TRUE})`.
+#'
+#' @return
+#' - `mod_inputGroup_ui()`: the UI of the module (a `shiny.tag.list`).
+#' - `mod_inputGroup_server()`: a `reactive` returning a `character()` with 
+#'   the selected column of each sample (in the order of `quantCols`), or 
+#'   `NULL` as long as the selection is not valid. 
+#' - `mod_inputGroup()`: a Shiny app, to test the module.
 #'
 #' @examples
-#' if (interactive()){
-#' shiny::runApp(mod_inputGroup())
+#' if (interactive()) {
+#'   shiny::runApp(mod_inputGroup())
 #' }
 #' 
+#' @importFrom shiny NS tagList tags div p img uiOutput renderUI observeEvent reactive isolate req moduleServer is.reactive fluidPage shinyApp
+#' @importFrom shinyjs useShinyjs
 #' @importFrom QFeatures addAssay removeAssay
 #' @import DaparToolshed
 #' @importFrom MagellanNTK Get_Code_Declare_widgets Get_Code_for_ObserveEvent_widgets Get_Code_for_rv_reactiveValues Get_Code_Declare_rv_custom Get_Code_for_dataOut format_DT_ui format_DT_server Timestamp toggleWidget
@@ -25,12 +45,9 @@
 NULL
 
 
-
 #' @rdname mod_inputGroup
 #' @export
-#' @importFrom shiny NS tagList
-#' @importFrom shinyjs inlineCSS useShinyjs
-#'
+#' 
 mod_inputGroup_ui <- function(id) {
   ns <- NS(id)
 
@@ -41,9 +58,7 @@ mod_inputGroup_ui <- function(id) {
 }
 
 
-#'
 #' @rdname mod_inputGroup
-#'
 #' @export
 #'
 mod_inputGroup_server <- function(
@@ -66,7 +81,6 @@ mod_inputGroup_server <- function(
 
     dataOut <- reactiveVal(NULL)
 
-
     # function to read DT inputs
     shinyValue <- function(id, num) {
       unlist(lapply(seq_len(num), function(i) {
@@ -75,11 +89,6 @@ mod_inputGroup_server <- function(
       }))
     }
 
-
-    #
-    #
-    # End of extra functions
-    #
     output$inputGroup <- renderUI({
       req(quantCols())
       req(df())
@@ -126,7 +135,6 @@ mod_inputGroup_server <- function(
     })
     # nocov end
 
-
     isOk <- reactive({
       req(quantCols())
       req(df())
@@ -152,8 +160,6 @@ mod_inputGroup_server <- function(
       res
     })
 
-
-
     output$checkIdentificationTab <- renderUI({
       req(isOk())
       tmp <- isOk()
@@ -178,11 +184,9 @@ mod_inputGroup_server <- function(
 }
 
 
-
-#' @export
 #' @rdname mod_inputGroup
-#' @importFrom utils read.csv
-#'
+#' @export
+#' 
 mod_inputGroup <- function() {
   ui <- mod_inputGroup_ui("mod_inputGroup")
 

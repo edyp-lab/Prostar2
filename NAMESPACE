@@ -88,9 +88,6 @@ export(mod_designExample_ui)
 export(mod_ds_metacell_Histos)
 export(mod_ds_metacell_Histos_server)
 export(mod_ds_metacell_Histos_ui)
-export(mod_filtering_example)
-export(mod_filtering_example_server)
-export(mod_filtering_example_ui)
 export(mod_inputGroup)
 export(mod_inputGroup_server)
 export(mod_inputGroup_ui)
@@ -140,7 +137,6 @@ export(volcanoplot)
 import(DaparToolshed)
 import(plotly)
 import(shiny)
-import(shinyjqui)
 importFrom(BiocGenerics,get)
 importFrom(DT,
   DTOutput,
@@ -150,6 +146,7 @@ importFrom(DT,
   styleEqual
 )
 importFrom(DaparToolshed,
+  DifferentialAnalysis,
   HypothesisTest,
   compute_t_tests,
   design_qf,
@@ -215,7 +212,6 @@ importFrom(graphics,
 )
 importFrom(insight,print_color)
 importFrom(omXplore,
-  Build_enriched_qdata,
   get_group,
   get_type
 )
@@ -229,21 +225,44 @@ importFrom(rrcovNA,impSeq)
 importFrom(shiny,
   HTML,
   NS,
+  actionButton,
   actionLink,
   addResourcePath,
+  checkboxGroupInput,
   column,
   div,
+  downloadButton,
+  downloadHandler,
   fluidPage,
   fluidRow,
+  h3,
+  h4,
   hr,
+  icon,
+  img,
+  incProgress,
+  is.reactive,
+  isolate,
   moduleServer,
+  need,
+  numericInput,
+  observe,
   observeEvent,
   p,
   radioButtons,
   reactive,
   reactiveValues,
+  renderUI,
+  req,
+  shinyApp,
+  showNotification,
+  span,
   tagList,
-  uiOutput
+  tags,
+  uiOutput,
+  updateCheckboxGroupInput,
+  validate,
+  withProgress
 )
 importFrom(shinyjs,
   disable,

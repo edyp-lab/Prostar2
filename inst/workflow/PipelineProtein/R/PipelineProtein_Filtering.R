@@ -338,9 +338,9 @@ PipelineProtein_Filtering_server <- function(id,
 
           # Update table for the next sub-step
           rv.custom$Variablefiltering_variable_Filter_SummaryDT <- data.frame(
-            Variablefiltering_query = "-",
-            Variablefiltering_nbDeleted = "0",
-            Variablefiltering_TotalMainAssay = nrow(rv.custom$dataIn2[[length(rv.custom$dataIn2)]]),
+            query = "-",
+            nbDeleted = "0",
+            TotalMainAssay = nrow(rv.custom$dataIn2[[length(rv.custom$dataIn2)]]),
             stringsAsFactors = FALSE
           )
 

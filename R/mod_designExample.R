@@ -1,36 +1,43 @@
-#' @title xxxx
+#' @title Experimental design examples
 #'
 #' @description
-#' xxxx
+#' A Shiny module which displays a read-only example of a completed 
+#' experimental design, to help the user fill their own (see 
+#' [mod_buildDesign_ui()]). Two examples are available: a 2-levels design 
+#' (`Bio.Rep` and `Tech.Rep` columns) and a 3-levels design (`Bio.Rep`, 
+#' `Tech.Rep` and `Analyt.Rep` columns). In the table, each condition has its 
+#' own color and grey cells highlight the structure of the replicates.
 #'
 #' @name design-example
 #'
-#' @param id xxx
-#' @param n xxx
-#' @param remoteReset A `logical(1)` which acts as a remote command to reset
-#' the module to its default values. Default is FALSE.
-#' @param is.enabled xxx
+#' @param id A `character(1)`, the id of the module.
+#' @param n A `numeric(1)`, the number of levels of the design to show: `2`
+#' or `3`.
+#' @param remoteReset A `reactive`. Currently unused (the module has nothing 
+#' to reset), kept for consistency with the other modules.
+#' @param is.enabled A `reactive`. Currently unused, kept for consistency with 
+#' the other modules.
 #'
-#' @return NA
+#' @return
+#' - `mod_designExample_ui()`: the UI of the module (a table output).
+#' - `mod_designExample_server()`: invisibly, `NULL`. Called for its side 
+#'   effects.
+#' - `mod_designExample()`: a Shiny app, to test the module.
 #'
 #' @examples
-#' if (interactive()){
-#' shiny::runApp(mod_designExample(2))
+#' if (interactive()) {
+#'   shiny::runApp(mod_designExample(2))
+#'   shiny::runApp(mod_designExample(3))
 #' }
-#' 
-#' @importFrom QFeatures addAssay removeAssay
-#' @import DaparToolshed
-#' @importFrom MagellanNTK Get_Code_Declare_widgets Get_Code_for_ObserveEvent_widgets Get_Code_for_rv_reactiveValues Get_Code_Declare_rv_custom Get_Code_for_dataOut format_DT_server Timestamp toggleWidget
+#'
+#' @importFrom shiny NS reactive is.reactive moduleServer fluidPage shinyApp
 #' @importFrom rhandsontable rHandsontableOutput renderRHandsontable
+#' @import DaparToolshed
 #'
 NULL
 
-options(shiny.reactlog = TRUE)
 
 #' @rdname design-example
-#' @importFrom rhandsontable rHandsontableOutput
-#' @importFrom shiny NS
-#' @importFrom shiny NS tagList actionLink fluidRow column uiOutput hr
 #' @export
 #'
 mod_designExample_ui <- function(id) {
@@ -40,7 +47,6 @@ mod_designExample_ui <- function(id) {
 
 
 #' @rdname design-example
-#' @importFrom shiny NS tagList actionLink fluidRow column uiOutput hr reactive
 #' @export
 #'
 mod_designExample_server <- function(
@@ -149,11 +155,9 @@ mod_designExample_server <- function(
 }
 
 
-
-
-
 #' @rdname design-example
 #' @export
+#' 
 mod_designExample <- function(n = 1) {
   ui <- mod_designExample_ui("designEx")
   server <- function(input, output, session) {

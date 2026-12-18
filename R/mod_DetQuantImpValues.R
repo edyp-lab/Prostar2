@@ -1,40 +1,48 @@
-#' @title   popover_for_help_ui and popover_for_help_server
-#' @description  A shiny Module.
+#' @title Deterministic quantile imputation values
 #'
-#' @export
-#' @importFrom shiny NS tagList
-#' @importFrom shinyjs inlineCSS useShinyjs
-#' @importFrom QFeatures addAssay removeAssay
-#' @import DaparToolshed
+#' @description
+#' A Shiny module which displays, for each sample of a dataset, the value that 
+#' would be used to impute its missing values with the "deterministic 
+#' quantile" method: a quantile of the intensity distribution of the sample, 
+#' multiplied by a factor.
 #'
-#' @param id xxx
-#' @param obj xxx
-#' @param quant xxx
-#' @param factor xxx
-#' @param dataIn xxx
-#' @param remoteReset A `logical(1)` which acts as a remote command to reset
-#' the module to its default values. Default is FALSE.
-#' @param is.enabled xxx
-#'
-#' @return NA
-#' 
 #' @name mod_DetQuantImpValues
-#' 
-#' @importFrom DT DTOutput renderDT datatable
+#'
+#' @param id A `character(1)`, the id of the module.
+#' @param dataIn A `reactive` returning a `SummarizedExperiment`, the dataset 
+#' whose imputation values are shown. Default is `reactive({NULL})`.
+#' @param quant A `reactive` returning a `numeric(1)` between 0 and 100, the 
+#' quantile (in percent) of the intensity distribution used as reference. 
+#' Default is `reactive({1})`.
+#' @param factor A `reactive` returning a `numeric(1)`, the multiplying factor 
+#' applied to the quantile value. Default is `reactive({1})`.
+#' @param remoteReset A `reactive`. Currently unused (the module has nothing 
+#' to reset), kept for consistency with the other modules.
+#' @param is.enabled A `reactive`. Currently unused, kept for consistency with 
+#' the other modules.
+#' @param obj A `SummarizedExperiment`, the dataset used by the test app.
+#'
+#' @return
+#' - `mod_DetQuantImpValues_ui()`: the UI of the module (a `shiny.tag.list`).
+#' - `mod_DetQuantImpValues_server()`: invisibly, `NULL`. Called for its side 
+#'   effects.
+#' - `mod_DetQuantImpValues()`: a Shiny app, to test the module.
 #'
 #' @examples
-#' if (interactive()){
-#' data(ft_na)
-#' shiny::runApp(mod_DetQuantImpValues(ft_na[[1]]))
+#' if (interactive()) {
+#'   data(subR25prot, package = "DaparToolshed")
+#'   shiny::runApp(mod_DetQuantImpValues(subR25prot[[1]]))
 #' }
+#'
+#' @importFrom shiny NS tagList p reactive is.reactive moduleServer req
+#' @importFrom shiny validate need fluidPage numericInput shinyApp
+#' @importFrom SummarizedExperiment assay
+#' @importFrom DT DTOutput renderDT datatable
 #'
 NULL
 
 
-
-
 #' @rdname mod_DetQuantImpValues
-#' @importFrom SummarizedExperiment rowData assay
 #' @export
 #'
 mod_DetQuantImpValues_ui <- function(id) {
@@ -59,8 +67,6 @@ mod_DetQuantImpValues_server <- function(
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
-    pkgs_require('omXplore')
-    
     output$detQuantValues_DT <- DT::renderDT(server = TRUE, {
       req(dataIn())
 

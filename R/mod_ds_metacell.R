@@ -1,38 +1,58 @@
-#' @title Displays a correlation matrix of the quantitative data of a
-#' numeric matrix.
+#' @title Metacell histograms
 #'
 #' @description
-#' xxxx
+#' A Shiny module which displays three histograms of the metacell tags of a 
+#' dataset: the number of entries with the selected tag(s) per sample, per 
+#' line, and per line and condition.
+#'
+#' The tags are chosen by the user in a tree, unless they are imposed with 
+#' `pattern`.
 #'
 #' @name metacell-plots
 #'
-#' @param id xxx
-#' @param obj An instance of the class `SummarizedExperiment`
-#' @param pal xxx
-#' @param pattern xxx
-#' @param showSelect xxx
-#' @param dataIn xxx
-#' @param group xxx
-#' @param remoteReset A `logical(1)` which acts as a remote command to reset
-#' the module to its default values. Default is FALSE.
-#' @param is.enabled xxx
+#' @param id A `character(1)`, the id of the module.
+#' @param obj A `SummarizedExperiment`, the dataset used by the test app.
+#' @param dataIn A `reactive` returning a `SummarizedExperiment`. Default is 
+#' `reactive({NULL})`.
+#' @param group For the module, a `reactive` returning a `character()`: the 
+#' condition of each sample, in the order of the columns of the dataset. For 
+#' `mod_ds_metacell_Histos()`, a `character()`.
+#' @param pal The colors of the conditions: a `character()` (or a `reactive` 
+#' returning one), or `NULL` (default) to use the default palette.
+#' @param pattern For the module, a `reactive` returning a `character()`: the 
+#' metacell tag(s) to display. If not `NULL`, the tag selection is hidden. 
+#' For `mod_ds_metacell_Histos()`, a `character()`. Default is no tag 
+#' imposed (`NULL`).
+#' @param showSelect A `reactive`. Currently unused, kept for compatibility. 
+#' @param remoteReset A `reactive`. Currently unused (the module has nothing 
+#' to reset), kept for consistency with the other modules.
+#' @param is.enabled A `reactive`. Currently unused, kept for consistency with 
+#' the other modules.
 #'
-#' @return NA
+#' @return
+#' - `mod_ds_metacell_Histos_ui()`: the UI of the module (a `shiny.tag.list`).
+#' - `mod_ds_metacell_Histos_server()`: invisibly, `NULL`. Called for its side 
+#'   effects.
+#' - `mod_ds_metacell_Histos()`: a Shiny app, to test the module.
 #'
 #' @examples
-#' if (interactive()){
-#' data(Exp1_R25_prot, package = "DaparToolshedData")
-#' grp <- DaparToolshed::design_qf(Exp1_R25_prot)$Condition
-#' shiny::runApp(mod_ds_metacell_Histos(Exp1_R25_prot[[1]], group = grp))
+#' if (interactive()) {
+#'   data(subR25prot, package = "DaparToolshed")
+#'   grp <- DaparToolshed::design_qf(subR25prot)$Condition
+#'   shiny::runApp(mod_ds_metacell_Histos(subR25prot[[1]], group = grp))
 #'
-#' # Test with pattern already defined
-#' pat <- c("Missing MEC", "Missing POV")
-#' shiny::runApp(mod_ds_metacell_Histos(Exp1_R25_prot[[1]], pattern = pat, group = grp))
+#'   # Test with pattern already defined
+#'   pat <- c("Missing MEC", "Missing POV")
+#'   shiny::runApp(mod_ds_metacell_Histos(subR25prot[[1]],
+#'                                        group = grp,
+#'                                        pattern = pat))
 #' }
-#' 
-#' @importFrom QFeatures addAssay removeAssay
+#'
+#' @importFrom shiny NS tagList uiOutput renderUI fluidRow column p reactive
+#' @importFrom shiny is.reactive moduleServer req observeEvent addResourcePath
+#' @importFrom shiny fluidPage shinyApp
+#' @importFrom shinyjs useShinyjs
 #' @import DaparToolshed
-#' @importFrom MagellanNTK Get_Code_Declare_widgets Get_Code_for_ObserveEvent_widgets Get_Code_for_rv_reactiveValues Get_Code_Declare_rv_custom Get_Code_for_dataOut format_DT_server Timestamp toggleWidget
 #'
 NULL
 
@@ -140,8 +160,6 @@ mod_ds_metacell_Histos_server <- function(
       tmp
     })
 
-
-
     output$histo_per_lines <- plotly::renderPlotly({
       req(dataIn())
       req(group())
@@ -152,26 +170,19 @@ mod_ds_metacell_Histos_server <- function(
           pattern = rv$chooseTag,
           indLegend = seq.int(from = 2, to = length(group()))
         )
-      # future(createPNGFromWidget(tmp,pattern))
-      # })
       tmp
     })
-
 
 
     output$histo_per_lines_per_conds <- plotly::renderPlotly({
       tmp <- NULL
       req(dataIn())
       req(group())
-      # isolate({
-      # pattern <- paste0(GetCurrentObjName(),".MVplot2")
       tmp <- metacellPerLinesHistoPerCondition_HC(dataIn(),
         group = group(),
         pattern = rv$chooseTag,
         pal = pal
       )
-      # future(createPNGFromWidget(tmp,pattern))
-      # })
       tmp
     })
   })

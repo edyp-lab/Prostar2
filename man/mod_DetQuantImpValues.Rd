@@ -4,7 +4,7 @@
 \alias{mod_DetQuantImpValues}
 \alias{mod_DetQuantImpValues_ui}
 \alias{mod_DetQuantImpValues_server}
-\title{popover_for_help_ui and popover_for_help_server}
+\title{Deterministic quantile imputation values}
 \usage{
 mod_DetQuantImpValues_ui(id)
 
@@ -30,31 +30,44 @@ mod_DetQuantImpValues_server(
 mod_DetQuantImpValues(obj)
 }
 \arguments{
-\item{id}{xxx}
+\item{id}{A \code{character(1)}, the id of the module.}
 
-\item{dataIn}{xxx}
+\item{dataIn}{A \code{reactive} returning a \code{SummarizedExperiment}, the dataset
+whose imputation values are shown. Default is \code{reactive({NULL})}.}
 
-\item{quant}{xxx}
+\item{quant}{A \code{reactive} returning a \code{numeric(1)} between 0 and 100, the
+quantile (in percent) of the intensity distribution used as reference.
+Default is \code{reactive({1})}.}
 
-\item{factor}{xxx}
+\item{factor}{A \code{reactive} returning a \code{numeric(1)}, the multiplying factor
+applied to the quantile value. Default is \code{reactive({1})}.}
 
-\item{remoteReset}{A \code{logical(1)} which acts as a remote command to reset
-the module to its default values. Default is FALSE.}
+\item{remoteReset}{A \code{reactive}. Currently unused (the module has nothing
+to reset), kept for consistency with the other modules.}
 
-\item{is.enabled}{xxx}
+\item{is.enabled}{A \code{reactive}. Currently unused, kept for consistency with
+the other modules.}
 
-\item{obj}{xxx}
+\item{obj}{A \code{SummarizedExperiment}, the dataset used by the test app.}
 }
 \value{
-NA
+\itemize{
+\item \code{mod_DetQuantImpValues_ui()}: the UI of the module (a \code{shiny.tag.list}).
+\item \code{mod_DetQuantImpValues_server()}: invisibly, \code{NULL}. Called for its side
+effects.
+\item \code{mod_DetQuantImpValues()}: a Shiny app, to test the module.
+}
 }
 \description{
-A shiny Module.
+A Shiny module which displays, for each sample of a dataset, the value that
+would be used to impute its missing values with the "deterministic
+quantile" method: a quantile of the intensity distribution of the sample,
+multiplied by a factor.
 }
 \examples{
-if (interactive()){
-data(ft_na)
-shiny::runApp(mod_DetQuantImpValues(ft_na[[1]]))
+if (interactive()) {
+  data(subR25prot, package = "DaparToolshed")
+  shiny::runApp(mod_DetQuantImpValues(subR25prot[[1]]))
 }
 
 }

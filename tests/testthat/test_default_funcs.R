@@ -93,7 +93,7 @@ test_that("addDatasets warns and adds no link when linkcol is absent from rowDat
   
   expect_warning(
     res <- addDatasets(qf, make_se(shift = 1000), "new", linkcol = "does_not_exist"),
-    "No rowData corresponding to does_not_exist"
+    "Column 'does_not_exist' is missing from the rowData of assay 'assay2' and assay 'new'. No assayLink added."
   )
   
   expect_equal(names(res), c("assay1", "assay2", "new"))
@@ -109,7 +109,7 @@ test_that("addDatasets warns when linkcol is only in the new assay", {
   
   expect_warning(
     addDatasets(qf, new_se, "new", linkcol = "id"),
-    "No rowData corresponding"
+    "Column 'id' is missing from the rowData of assay 'a1'. No assayLink added."
   )
 })
 
@@ -119,7 +119,7 @@ test_that("addDatasets warns when linkcol is only in the last existing assay", {
   
   expect_warning(
     addDatasets(qf, new_se, "new", linkcol = "id"),
-    "No rowData corresponding"
+    "Column 'id' is missing from the rowData of assay 'new'. No assayLink added."
   )
 })
 
@@ -134,37 +134,38 @@ test_that("addDatasets errors when a name already exists", {
 
 ## ----- keepDatasets -----
 test_that("keepDatasets errors when object is missing", {
-  expect_error(keepDatasets(), "Provide object to be processed")
+  expect_error(keepDatasets(), "Provide the object to be processed.")
 })
 
 test_that("keepDatasets warns and returns NULL when object is NULL", {
-  expect_warning(res <- keepDatasets(NULL, range = 1), "object is NULL")
+  expect_warning(res <- keepDatasets(NULL, range = 1), "`object` is NULL.")
   expect_null(res)
 })
 
 test_that("keepDatasets errors when object is not a QFeatures", {
   expect_error(keepDatasets(list(1, 2), range = 1),
-               "Provide object of class QFeatures")
+               "`object` must be of class 'QFeatures'.")
   expect_error(keepDatasets(make_se(), range = 1),
-               "Provide object of class QFeatures")
+               "`object` must be of class 'QFeatures'.")
 })
 
-test_that("keepDatasets errors when range is not supplied", {
-  expect_error(keepDatasets(make_qf()),
-               "Provide range of array to be processed")
-})
-
-test_that("keepDatasets errors when range is not numeric", {
+test_that("keepDatasets keeps all assays when range is not supplied", {
   qf <- make_qf()
-  expect_error(keepDatasets(qf, range = "assay1"), "Provide numeric range")
-  expect_error(keepDatasets(qf, range = TRUE), "Provide numeric range")
+  
+  expect_equal(keepDatasets(qf), qf)
+})
+
+test_that("keepDatasets errors when range is not numeric or a character", {
+  qf <- make_qf()
+  expect_error(keepDatasets(qf, range = NULL), "`range` must be a numeric or character vector.")
+  expect_error(keepDatasets(qf, range = TRUE), "`range` must be a numeric or character vector.")
 })
 
 test_that("keepDatasets errors when range is out of bounds", {
   qf <- make_qf(3)
-  expect_error(keepDatasets(qf, range = 0), "consistent with the number of assays")
-  expect_error(keepDatasets(qf, range = c(1, 4)), "consistent with the number of assays")
-  expect_error(keepDatasets(qf, range = -1), "consistent with the number of assays")
+  expect_error(keepDatasets(qf, range = 0), "`range` must contain values between 1 and 3.")
+  expect_error(keepDatasets(qf, range = c(1, 4)), "`range` must contain values between 1 and 3.")
+  expect_error(keepDatasets(qf, range = -1), "`range` must contain values between 1 and 3.")
 })
 
 test_that("keepDatasets keeps only the selected assays", {

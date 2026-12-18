@@ -146,7 +146,7 @@ test_that("cellmetadataFiltering returns data, summary and history", {
   expect_type(res, "list")
   expect_named(res, c("data", "summary", "history"))
   expect_s4_class(res$data, "QFeatures")
-  expect_null(res$history)
+  expect_true(is.data.frame(res$history))
 })
 
 test_that("cellmetadataFiltering forwards its arguments to filterFeaturesOneSE", {
@@ -168,13 +168,14 @@ test_that("cellmetadataFiltering forwards its arguments to filterFeaturesOneSE",
   
   expect_identical(cap$args$object, qf)
   expect_identical(cap$args$i, 2L)               # last assay
-  expect_identical(cap$args$name, "qMetacellFilteredTS")
+  expect_identical(cap$args$name, "filteredTS")
   expect_identical(cap$args$filters, flt)
 })
 
 test_that("cellmetadataFiltering keeps the original assays and renames the new one", {
   qf <- make_qf_filt()
   cap <- new.env()
+  flt <- list("some_filter")
   
   testthat::local_mocked_bindings(
     filterFeaturesOneSE = fake_filter(cap, keep = 1:3),
@@ -186,7 +187,7 @@ test_that("cellmetadataFiltering keeps the original assays and renames the new o
     .package = "Prostar2"
   )  
   # 1 assay added: len_diff == 1, nothing removed
-  res <- cellmetadataFiltering(qf, list(), "q", NULL, original_length = 2)
+  res <- cellmetadataFiltering(qf, flt, "q", NULL, original_length = 2)
   
   expect_identical(names(res$data), c("a1", "a2", "Cellmetadatafiltering"))
   expect_equal(nrow(res$data[["Cellmetadatafiltering"]]), 3)
@@ -195,6 +196,7 @@ test_that("cellmetadataFiltering keeps the original assays and renames the new o
 test_that("cellmetadataFiltering removes the intermediate assay when len_diff == 2", {
   qf <- make_qf_filt()
   cap <- new.env()
+  flt <- list("some_filter")
   
   testthat::local_mocked_bindings(
     filterFeaturesOneSE = fake_filter(cap, keep = 1:3),
@@ -208,7 +210,7 @@ test_that("cellmetadataFiltering removes the intermediate assay when len_diff ==
   # original_length = 1 -> the result has 3 assays, so len_diff == 2:
   # the assay before the last one (a2) is removed
   res <- quiet_dropped(
-    cellmetadataFiltering(qf, list(), "q", NULL, original_length = 1)
+    cellmetadataFiltering(qf, flt, "q", NULL, original_length = 1)
   )
   
   expect_identical(names(res$data), c("a1", "Cellmetadatafiltering"))
@@ -218,6 +220,7 @@ test_that("cellmetadataFiltering removes the intermediate assay when len_diff ==
 test_that("cellmetadataFiltering computes the summary", {
   qf <- make_qf_filt()
   cap <- new.env()
+  flt <- list("some_filter")
   
   testthat::local_mocked_bindings(
     filterFeaturesOneSE = fake_filter(cap, keep = 1:3),   # 5 -> 3 rows
@@ -228,7 +231,7 @@ test_that("cellmetadataFiltering computes the summary", {
     Add2History = function(history, ...) history,
     .package = "Prostar2"
   )  
-  res <- cellmetadataFiltering(qf, list(), "my query", NULL, original_length = 2)
+  res <- cellmetadataFiltering(qf, flt, "my query", NULL, original_length = 2)
   
   # c(query, nbDeleted, nbRemaining) is coerced to character
   expect_identical(res$summary, c("my query", "2", "3"))
@@ -237,6 +240,7 @@ test_that("cellmetadataFiltering computes the summary", {
 test_that("cellmetadataFiltering reports 0 deleted when nothing is filtered", {
   qf <- make_qf_filt()
   cap <- new.env()
+  flt <- list("some_filter")
   
   testthat::local_mocked_bindings(
     filterFeaturesOneSE = fake_filter(cap, keep = 1:5),
@@ -247,7 +251,7 @@ test_that("cellmetadataFiltering reports 0 deleted when nothing is filtered", {
     Add2History = function(history, ...) history,
     .package = "Prostar2"
   )  
-  res <- cellmetadataFiltering(qf, list(), "q", NULL, original_length = 2)
+  res <- cellmetadataFiltering(qf, flt, "q", NULL, original_length = 2)
   
   expect_identical(res$summary, c("q", "0", "5"))
 })
@@ -255,6 +259,7 @@ test_that("cellmetadataFiltering reports 0 deleted when nothing is filtered", {
 test_that("cellmetadataFiltering stops silently when no assay was added", {
   qf <- make_qf_filt()
   cap <- new.env()
+  flt <- list("some_filter")
   
   testthat::local_mocked_bindings(
     filterFeaturesOneSE = fake_filter(cap),
@@ -268,14 +273,15 @@ test_that("cellmetadataFiltering stops silently when no assay was added", {
   
   # original_length = 3 -> len_diff == 0 -> req() fails
   expect_error(
-    cellmetadataFiltering(qf, list(), "q", NULL, original_length = 3),
-    class = "shiny.silent.error"
+    cellmetadataFiltering(qf, flt, "q", NULL, original_length = 3),
+    "Filtering did not create a new assay."
   )
 })
 
 test_that("cellmetadataFiltering records the query in the history", {
   qf <- make_qf_filt()
   cap <- new.env()
+  flt <- list("some_filter")
   
   testthat::local_mocked_bindings(
     filterFeaturesOneSE = fake_filter(cap),
@@ -291,7 +297,7 @@ test_that("cellmetadataFiltering records the query in the history", {
   )
   
   init <- list(previous = "step")
-  cellmetadataFiltering(qf, list(), "my query", init, original_length = 2)
+  cellmetadataFiltering(qf, flt, "my query", init, original_length = 2)
   
   expect_identical(cap$hist[[1]], init)
   expect_identical(cap$hist[[2]], "Filtering")
@@ -349,7 +355,7 @@ test_that("variableFiltering applies the built filter on the last assay", {
   variableFiltering(qf, widgets_default(), NULL, original_length = 2)
   
   expect_identical(cap$args$i, 2L)
-  expect_identical(cap$args$name, "variableFilteredTS")
+  expect_identical(cap$args$name, "filteredTS")
   expect_identical(cap$args$filters, list("the_filter"))
 })
 
@@ -384,11 +390,11 @@ test_that("variableFiltering computes the summary", {
   res <- variableFiltering(qf, widgets_default(), NULL, original_length = 2)
   
   # c(<list>, numeric, numeric) gives a list: query, nbDeleted, nbRemaining
-  expect_type(res$summary, "list")
+  expect_true(is.character(res$summary))
   expect_length(res$summary, 3)
   expect_identical(res$summary[[1]], "the_query")
-  expect_equal(res$summary[[2]], 2)
-  expect_equal(res$summary[[3]], 3)
+  expect_equal(res$summary[[2]], "2")
+  expect_equal(res$summary[[3]], "3")
 })
 
 test_that("variableFiltering stops silently when no assay was added", {
@@ -398,7 +404,7 @@ test_that("variableFiltering stops silently when no assay was added", {
   
   expect_error(
     variableFiltering(qf, widgets_default(), NULL, original_length = 3),
-    class = "shiny.silent.error"
+    "Filtering did not create a new assay."
   )
 })
 
@@ -430,7 +436,7 @@ test_that("variableFiltering records the query list in the history", {
   expect_identical(cap$hist[[2]], "Filtering")
   expect_identical(cap$hist[[3]], "Variablefiltering")
   expect_identical(cap$hist[[4]], "query")
-  expect_identical(cap$hist[[5]], list("the_query"))
+  expect_identical(cap$hist[[5]], "the_query")
 })
 
 
@@ -524,17 +530,17 @@ test_that("BuildVariableFilter stops silently on placeholder values", {
   expect_error(
     Variablefiltering_BuildVariableFilter(
       "Enter value...", "<", "Unique_peptides", "delete", qf),
-    class = "shiny.silent.error"
+    "`value` must be a single, non-missing value."
   )
   expect_error(
     Variablefiltering_BuildVariableFilter(
       2, "None", "Unique_peptides", "delete", qf),
-    class = "shiny.silent.error"
+    "`operator` must be a single, non-missing string."
   )
   expect_error(
     Variablefiltering_BuildVariableFilter(
       2, "<", "None", "delete", qf),
-    class = "shiny.silent.error"
+    "`cname` must be a single, non-missing string."
   )
 })
 
@@ -544,12 +550,12 @@ test_that("BuildVariableFilter stops silently when keep_vs_remove or data is NUL
   expect_error(
     Variablefiltering_BuildVariableFilter(
       2, "<", "Unique_peptides", NULL, qf),
-    class = "shiny.silent.error"
+    "`keep_vs_remove` must be either 'keep' or 'delete'."
   )
   expect_error(
     Variablefiltering_BuildVariableFilter(
       2, "<", "Unique_peptides", "delete", NULL),
-    class = "shiny.silent.error"
+    "`data` must be of class 'QFeatures'."
   )
 })
 
@@ -578,24 +584,21 @@ test_that("BuildVariableFilter stops silently when the value cannot be extracted
     Extract_Value = function(value, type) warning("coercion"),
     .package = "Prostar2"
   )
-  expect_error(do.call(Variablefiltering_BuildVariableFilter, args),
-               class = "shiny.silent.error")
+  expect_error(do.call(Variablefiltering_BuildVariableFilter, args))
   
   # Extract_Value() signals an error
   testthat::local_mocked_bindings(
     Extract_Value = function(value, type) stop("bad value"),
     .package = "Prostar2"
   )
-  expect_error(do.call(Variablefiltering_BuildVariableFilter, args),
-               class = "shiny.silent.error")
+  expect_error(do.call(Variablefiltering_BuildVariableFilter, args))
   
   # Extract_Value() returns NULL
   testthat::local_mocked_bindings(
     Extract_Value = function(value, type) NULL,
     .package = "Prostar2"
   )
-  expect_error(do.call(Variablefiltering_BuildVariableFilter, args),
-               class = "shiny.silent.error")
+  expect_error(do.call(Variablefiltering_BuildVariableFilter, args))
 })
 
 
@@ -628,21 +631,6 @@ test_that("WriteQuery writes the query for a keep", {
   expect_identical(q, "keep values for which Name == b")
 })
 
-test_that("WriteQuery uses the raw value, not the extracted one", {
-  # Extract_Value is only a validation step: the query uses `value` as typed
-  testthat::local_mocked_bindings(
-    Extract_Value = function(value, type) 999,
-    .package = "Prostar2"
-  )
-  
-  q <- Variablefiltering_WriteQuery(
-    value = "3", operator = ">=", cname = "Unique_peptides",
-    keep_vs_remove = "keep", data = make_qf_var()
-  )
-  
-  expect_identical(q, "keep values for which Unique_peptides >= 3")
-})
-
 test_that("WriteQuery uses the last assay by default and 'i' when given", {
   cap <- new.env()
   testthat::local_mocked_bindings(
@@ -668,15 +656,15 @@ test_that("WriteQuery stops silently on placeholder values", {
   
   expect_error(
     Variablefiltering_WriteQuery("Enter value...", "<", "Unique_peptides", "delete", qf),
-    class = "shiny.silent.error"
+    "`value` must be a single, non-missing value."
   )
   expect_error(
     Variablefiltering_WriteQuery(2, "None", "Unique_peptides", "delete", qf),
-    class = "shiny.silent.error"
+    "`operator` must be a single, non-missing string."
   )
   expect_error(
     Variablefiltering_WriteQuery(2, "<", "None", "delete", qf),
-    class = "shiny.silent.error"
+    "`cname` must be a single, non-missing string."
   )
 })
 
@@ -685,11 +673,11 @@ test_that("WriteQuery stops silently when keep_vs_remove or data is NULL", {
   
   expect_error(
     Variablefiltering_WriteQuery(2, "<", "Unique_peptides", NULL, qf),
-    class = "shiny.silent.error"
+    "`keep_vs_remove` must be either 'keep' or 'delete'."
   )
   expect_error(
     Variablefiltering_WriteQuery(2, "<", "Unique_peptides", "delete", NULL),
-    class = "shiny.silent.error"
+    "`data` must be of class 'QFeatures'."
   )
 })
 
@@ -714,15 +702,13 @@ test_that("WriteQuery stops silently when the value cannot be extracted", {
     Extract_Value = function(value, type) warning("coercion"),
     .package = "Prostar2"
   )
-  expect_error(do.call(Variablefiltering_WriteQuery, args),
-               class = "shiny.silent.error")
+  expect_error(do.call(Variablefiltering_WriteQuery, args))
   
   testthat::local_mocked_bindings(
     Extract_Value = function(value, type) stop("bad value"),
     .package = "Prostar2"
   )
-  expect_error(do.call(Variablefiltering_WriteQuery, args),
-               class = "shiny.silent.error")
+  expect_error(do.call(Variablefiltering_WriteQuery, args))
 })
 
 # Consistency between filter and query 

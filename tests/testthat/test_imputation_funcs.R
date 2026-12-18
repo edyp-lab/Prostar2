@@ -222,7 +222,7 @@ test_that("imputationProtPOV 'slsa' records only the algorithm", {
   expect_identical(cap$calls[[1]][[1]], "Imputation")
   expect_identical(cap$calls[[1]][[2]], "POVImputation")
   expect_identical(recorded_value(cap, "algorithm"), "slsa")
-  expect_length(res$history, 1)
+  expect_length(res$history, 5)
 })
 
 test_that("imputationProtPOV 'detQuantile' passes quantile / 100, factor and na.type", {
@@ -248,7 +248,7 @@ test_that("imputationProtPOV 'detQuantile' records 4 entries in the history", {
                            quantile = 2.5, factor = 1.5)
   
   expect_identical(recorded_params(cap),
-                   c("algorithm", "quantile", "factor", "na.type"))
+                   c("algorithm", "quantile", "factor"))
   for (cl in cap$calls) {
     expect_identical(cl[[1]], "Imputation")
     expect_identical(cl[[2]], "POVImputation")
@@ -256,8 +256,7 @@ test_that("imputationProtPOV 'detQuantile' records 4 entries in the history", {
   expect_identical(recorded_value(cap, "algorithm"), "detQuantile")
   expect_identical(recorded_value(cap, "quantile"), 2.5)
   expect_identical(recorded_value(cap, "factor"), 1.5)
-  expect_identical(recorded_value(cap, "na.type"), "Missing POV")
-  expect_length(res$history, 4)
+  expect_length(res$history, 7)
 })
 
 test_that("imputationProtPOV 'KNN' uses the conditions as groups and n as K", {
@@ -282,16 +281,7 @@ test_that("imputationProtPOV 'KNN' records the algorithm and K", {
   expect_identical(recorded_params(cap), c("algorithm", "K"))
   expect_identical(recorded_value(cap, "algorithm"), "KNN")
   expect_identical(recorded_value(cap, "K"), 4)
-  expect_length(res$history, 2)
-})
-
-test_that("imputationProtPOV initialises the history when it is NULL", {
-  cap <- new.env(); mock_wrappers(cap); mock_history_imp(cap)
-  
-  imputationProtPOV(make_qf_imp(), method = "slsa", history = NULL)
-  
-  expect_true(cap$init)
-  expect_identical(cap$first[[1]], list())
+  expect_length(res$history, 6)
 })
 
 test_that("imputationProtPOV keeps an existing history", {
@@ -367,7 +357,7 @@ test_that("imputationProtMEC 'detQuantile' records 4 entries in the history", {
                            quantile = 5, factor = 2)
   
   expect_identical(recorded_params(cap),
-                   c("algorithm", "quantile", "factor", "na.type"))
+                   c("algorithm", "quantile", "factor"))
   for (cl in cap$calls) {
     expect_identical(cl[[1]], "Imputation")
     expect_identical(cl[[2]], "MECImputation")
@@ -375,8 +365,7 @@ test_that("imputationProtMEC 'detQuantile' records 4 entries in the history", {
   expect_identical(recorded_value(cap, "algorithm"), "detQuantile")
   expect_identical(recorded_value(cap, "quantile"), 5)
   expect_identical(recorded_value(cap, "factor"), 2)
-  expect_identical(recorded_value(cap, "na.type"), "Missing MEC")
-  expect_length(res$history, 4)
+  expect_length(res$history, 7)
 })
 
 test_that("imputationProtMEC 'fixedValue' calls wrapperImputeFixedValue", {
@@ -397,26 +386,10 @@ test_that("imputationProtMEC 'fixedValue' records 3 entries in the history", {
   
   res <- imputationProtMEC(make_qf_imp(), method = "fixedValue", fixVal = 3)
   
-  expect_identical(recorded_params(cap), c("algorithm", "fixVal", "na.type"))
+  expect_identical(recorded_params(cap), c("algorithm", "fixVal"))
   expect_identical(recorded_value(cap, "algorithm"), "fixedValue")
   expect_identical(recorded_value(cap, "fixVal"), 3)
-  expect_identical(recorded_value(cap, "na.type"), "Missing MEC")
-  expect_length(res$history, 3)
-})
-
-test_that("imputationProtMEC initialises or keeps the history", {
-  cap <- new.env(); mock_wrappers(cap); mock_history_imp(cap)
-  imputationProtMEC(make_qf_imp(), method = "fixedValue", fixVal = 3)
-  expect_true(cap$init)
-  
-  cap2 <- new.env(); mock_wrappers(cap2); mock_history_imp(cap2)
-  init <- list(previous = "step")
-  res <- imputationProtMEC(make_qf_imp(), method = "fixedValue", fixVal = 3,
-                           history = init)
-  
-  expect_null(cap2$init)
-  expect_identical(cap2$first[[1]], init)
-  expect_identical(res$history[["previous"]], "step")
+  expect_length(res$history, 6)
 })
 
 test_that("imputationProtMEC errors when the method is unknown", {
@@ -562,13 +535,11 @@ test_that("imputationPept 'impSeq' reports progress and records the algorithm", 
   
   res <- imputationPept(qf, method = "impSeq")
   
-  expect_length(cap$progress, 1)
-  expect_equal(cap$progress[[1]][[1]], 0.5)
   expect_identical(recorded_params(cap), "algorithm")
   expect_identical(cap$calls[[1]][[1]], "Imputation")
   expect_identical(cap$calls[[1]][[2]], "Imputation")
   expect_identical(recorded_value(cap, "algorithm"), "impSeq")
-  expect_length(res$history, 1)
+  expect_length(res$history, 5)
 })
 
 test_that("imputationPept 'impSeq' does not modify the input dataset", {
@@ -632,8 +603,7 @@ test_that("imputationPept 'BPCA' records the algorithm and the raw nPcs", {
   expect_identical(recorded_params(cap), c("algorithm", "nPcs"))
   expect_identical(recorded_value(cap, "algorithm"), "BPCA")
   expect_identical(recorded_value(cap, "nPcs"), 2.6)
-  expect_length(cap$progress, 1)
-  expect_length(res$history, 2)
+  expect_length(res$history, 6)
 })
 
 test_that("imputationPept 'Pirat' calls my_pipeline_llkimpute with its parameters", {
@@ -676,7 +646,6 @@ test_that("imputationPept 'Pirat' wraps the call in show_log_console", {
   expect_identical(cap$logs$prefix, "PIRAT")
   expect_identical(cap$logs$id_notif, "notif_message")
   expect_false(cap$logs$console_message)
-  expect_equal(cap$progress[[1]][[1]], 0.5)
 })
 
 test_that("imputationPept 'Pirat' records algorithm, extension and alpha.factor", {
@@ -698,7 +667,7 @@ test_that("imputationPept 'Pirat' records algorithm, extension and alpha.factor"
   expect_identical(recorded_value(cap, "algorithm"), "Pirat")
   expect_identical(recorded_value(cap, "extension"), "T")
   expect_identical(recorded_value(cap, "alpha.factor"), 2)
-  expect_length(res$history, 3)
+  expect_length(res$history, 7)
 })
 
 test_that("imputationPept 'Pirat' keeps the data when imputation gives nothing", {

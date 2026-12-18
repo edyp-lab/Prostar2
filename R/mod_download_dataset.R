@@ -1,40 +1,54 @@
-#' @title dl
+#' @title Download a dataset
 #'
-#' @description  A shiny Module.
+#' @description
+#' A Shiny module to download a `QFeatures` dataset: 
+#' - as an Excel file (`"xlsx"`), after choosing the assays to export; 
+#' - as an R object saved with `saveRDS()` (`"qf"`); 
+#' - if the last assay contains the results of a differential analysis, the 
+#'   table of the selected comparison as an Excel file. 
 #'
-#'
-#' @param id internal
-#' @param dataIn internal
-#' @param extension Available values are `csv` (default), `qf` and `Excel`.
-#' @param filename internal
-#' @param excel.style xxx
-#' @param remoteReset A `logical(1)` which acts as a remote command to reset
-#' the module to its default values. Default is FALSE.
-#' @param is.enabled xxx
-#'
-#' @return NA
+#' The files are named after the analysis name stored in the metadata of the 
+#' dataset (`metadata(dataIn)$analysis$analysis`), or after `filename` if there 
+#' is none.
 #'
 #' @name download_dataset
+#'
+#' @param id A `character(1)`, the id of the module.
+#' @param dataIn A `reactive` returning a `QFeatures` (or `NULL`, in which case 
+#' "No dataset available" is displayed). Default is `reactive({NULL})`. For 
+#' `download_dataset()`, a `QFeatures` or `NULL`.
+#' @param extension A `character()`, the formats offered: `"xlsx"` and/or 
+#' `"qf"` (default: both). Other values are ignored with a warning.
+#' @param filename A `character(1)`, the base name of the files when the 
+#' dataset has no analysis name. Default is `"myDataset"`.
+#' @param remoteReset A `reactive`. Currently unused (the module has nothing
+#' to reset), kept for consistency with the other modules.
+#' @param is.enabled A `reactive`. Currently unused, kept for consistency with
+#' the other modules.
+#'
+#' @return
+#' - `download_dataset_ui()`: the UI of the module (a `shiny.tag.list`).
+#' - `download_dataset_server()`: invisibly, `NULL`. Called for its side
+#'   effects.
+#' - `download_dataset()`: a Shiny app, to test the module.
+#'
 #' @examples
-#' if (interactive()){
-#' data(Exp1_R25_prot, package = "DaparToolshedData")
-#' shiny::runApp(download_dataset(Exp1_R25_prot))
-#' 
-#' shiny::runApp(download_dataset())
+#' if (interactive()) {
+#'   data(subR25prot, package = "DaparToolshed")
+#'   shiny::runApp(download_dataset(subR25prot))
+#'
+#'   shiny::runApp(download_dataset())
 #' }
-#' 
-#' @importFrom QFeatures addAssay removeAssay
-#' @import DaparToolshed
-#' @importFrom MagellanNTK Get_Code_Declare_widgets Get_Code_for_ObserveEvent_widgets Get_Code_for_rv_reactiveValues Get_Code_Declare_rv_custom Get_Code_for_dataOut format_DT_server Timestamp toggleWidget
+#'
+#' @importFrom shiny NS tagList div h3 p span uiOutput renderUI reactive is.reactive moduleServer req observe observeEvent actionButton checkboxGroupInput updateCheckboxGroupInput icon downloadButton downloadHandler withProgress incProgress showNotification fluidPage shinyApp
+#' @importFrom shinyjs useShinyjs toggleState
+#' @importFrom S4Vectors metadata
+#' @importFrom DaparToolshed writeExcel DifferentialAnalysis
 #'
 NULL
 
 
-#' @importFrom shiny NS tagList actionLink fluidRow column uiOutput hr reactive
-#' @importFrom DaparToolshed writeExcel
-#'
 #' @rdname download_dataset
-#'
 #' @export
 #'
 download_dataset_ui <- function(id) {
@@ -60,7 +74,6 @@ download_dataset_server <- function(
   dataIn = reactive({NULL}),
   extension = c("xlsx", "qf"),
   filename = "myDataset",
-  excel.style = NULL,
   remoteReset = reactive({0}),
   is.enabled = reactive({TRUE})) {
   moduleServer(id, function(input, output, session) {
@@ -290,10 +303,7 @@ download_dataset_server <- function(
 }
 
 
-
-
 #' @rdname download_dataset
-#'
 #' @export
 #'
 download_dataset <- function(
